@@ -117,9 +117,15 @@ class RsMqttConnections
     /// DrvIntDp callback. Listing the broker again connects a new object.
     void releaseBrokerDp(RsMqttConnection &conn);
 
-    /// Registers an address of a DPE. Returns true if this full address is
-    /// new (the caller creates the HWObject for it).
-    bool addAddress(const std::string &fullAddress, const RsMqttAddress &addr, bool input);
+    enum class Added
+    {
+      New,       ///< first DPE with this full address: the caller creates its HWObject
+      Existing,
+      Error      ///< refused (logged), not registered
+    };
+
+    /// Registers an address of a DPE.
+    Added addAddress(const std::string &fullAddress, const RsMqttAddress &addr, bool input);
 
     /// Unregisters an address. Returns true if it was the last reference.
     bool removeAddress(const std::string &fullAddress, const RsMqttAddress &addr, bool input);

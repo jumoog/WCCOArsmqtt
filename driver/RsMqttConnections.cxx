@@ -62,6 +62,9 @@ int RsMqttConnection::connState() const
   return RSMQTT_CS_DISCONNECTED;
 }
 
+// SUBSCRIBEs whose filters are remembered for the "refused" warning (64 filters each)
+static const size_t MAX_SUBSCRIBE_TOKENS = 1024;
+
 void RsMqttConnection::subscribe(const std::vector<std::string> &filters)
 {
   if ( !client || !connected || filters.empty() )
@@ -85,6 +88,11 @@ void RsMqttConnection::subscribe(const std::vector<std::string> &filters)
     {
       rsmqtt::Token tok = client->subscribe(f, qos, flags);
       subscribeTokens[tok] = f;
+      // A SUBSCRIBE without a refused filter completes without an event
+      // (completionEvents=errors): its entry would stay. Tokens count up, so
+      // the first entries are the oldest.
+      while ( subscribeTokens.size() > MAX_SUBSCRIBE_TOKENS )
+        subscribeTokens.erase(subscribeTokens.begin());
       DEBUG_DRV_USR1("rsmqtt [" << name.c_str() << "] subscribing " << f.size() << " filter(s), token " << (long) tok);
     }
     catch (const rsmqtt::Error &e)
@@ -247,14 +255,13 @@ const RsMqttAddress *RsMqttConnections::parsed(const std::string &fullAddress) c
   return it == addresses.end() ? nullptr : &it->second.first;
 }
 
-bool RsMqttConnections::addAddress(const std::string &fullAddress, const RsMqttAddress &addr, bool input)
+RsMqttConnections::Added RsMqttConnections::addAddress(const std::string &fullAddress, const RsMqttAddress &addr,
+                                                       bool input)
 {
   RsMqttConnection *conn = add(addr.connection);  // placeholder if not configured (yet)
 
-  auto &entry = addresses[fullAddress];
-  bool isNew = (entry.second++ == 0);
-  entry.first = addr;
-
+  // The router first: an address it refuses (e.g. a merge path that collides
+  // with another one) is not counted here either.
   std::string filter, err;
   switch ( conn->router.add(fullAddress, addr.dyn, input, conn->settings.subscribeQoS(), filter, err) )
   {
@@ -267,11 +274,15 @@ bool RsMqttConnections::addAddress(const std::string &fullAddress, const RsMqttA
       break;
     case rsmqtt::wincc::Router::Added::Error:
       logError(ErrClass::PRIO_SEVERE, "addAddress", "address '" + fullAddress + "': " + err);
-      break;
+      return Added::Error;
     default:
       break;
   }
-  return isNew;
+
+  auto &entry = addresses[fullAddress];
+  bool isNew = (entry.second++ == 0);
+  entry.first = addr;
+  return isNew ? Added::New : Added::Existing;
 }
 
 bool RsMqttConnections::removeAddress(const std::string &fullAddress, const RsMqttAddress &addr, bool input)

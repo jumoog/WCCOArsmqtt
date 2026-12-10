@@ -138,13 +138,15 @@ PVSSboolean RsMqttResources::readSection()
     {
       int q = 1;
       getCfgStream() >> q;
-      current->settings.setSubscribeQoS(q);
+      if ( !current->settings.setSubscribeQoS(q) )
+        cfgError(CharString("connection '") + current->name.c_str() + "': subscribeQoS must be 0, 1 or 2");
     }
     else if ( current && kw.icmp("publishQoS") == 0 )
     {
       int q = 1;
       getCfgStream() >> q;
-      current->settings.setPublishQoS(q);
+      if ( !current->settings.setPublishQoS(q) )
+        cfgError(CharString("connection '") + current->name.c_str() + "': publishQoS must be 0, 1 or 2");
     }
     else if ( current && kw.icmp("publishRetain") == 0 )
     {

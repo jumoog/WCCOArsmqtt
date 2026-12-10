@@ -590,8 +590,9 @@ namespace rsmqtt::wincc
       /// Timestamp of the STATE messages of the current client (set by clientOptions).
       int64_t stateTs() const { return get(RSMQTT_WINCC_SETTINGS_STATE_TS); }
 
-      void setSubscribeQoS(int q) { rsmqtt_wincc_settings_set(s, RSMQTT_WINCC_SETTINGS_SUBSCRIBE_QOS, q); }
-      void setPublishQoS(int q) { rsmqtt_wincc_settings_set(s, RSMQTT_WINCC_SETTINGS_PUBLISH_QOS, q); }
+      /// false (and no change) for a QoS that is not 0, 1 or 2
+      bool setSubscribeQoS(int q) { return rsmqtt_wincc_settings_set(s, RSMQTT_WINCC_SETTINGS_SUBSCRIBE_QOS, q) == 0; }
+      bool setPublishQoS(int q) { return rsmqtt_wincc_settings_set(s, RSMQTT_WINCC_SETTINGS_PUBLISH_QOS, q) == 0; }
       void setPublishRetain(bool r) { rsmqtt_wincc_settings_set(s, RSMQTT_WINCC_SETTINGS_PUBLISH_RETAIN, r); }
       void setReconnectInterval(std::chrono::milliseconds i)
       {

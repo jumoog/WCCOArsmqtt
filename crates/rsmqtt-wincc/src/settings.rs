@@ -13,7 +13,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use rsmqtt::options::{is_known_option, normalize_name, OptionsData, Persistence};
+use rsmqtt::options::{is_known_option, normalize_name, CompletionEvents, OptionsData, Persistence};
 
 use crate::{redu, sparkplug};
 
@@ -314,6 +314,12 @@ impl Settings {
     pub fn client_options(&mut self, host2: bool, data_dir: &str, now_ms: i64) -> (OptionsData, Vec<String>) {
         let mut o = self.options.clone();
         let mut warnings = Vec::new();
+        // The driver learns of a failed connect only from its completion
+        // event: without it the broker would stay "connecting" for good.
+        if matches!(o.completion_events, CompletionEvents::None) {
+            o.completion_events = CompletionEvents::Errors;
+            warnings.push("completionEvents=none is not usable in the driver; using 'errors'".into());
+        }
         let host = self.spb_state_host(host2).to_string();
         if !host.is_empty() {
             if o.will_topic.is_some() {
@@ -408,6 +414,20 @@ mod tests {
         assert_eq!(s.options.max_buffered_messages, Some(10000));
         assert_eq!((s.subscribe_qos, s.publish_qos, s.publish_retain, s.reconnect_interval_ms), (1, 1, false, 10_000));
         assert!(is_secret_option("Password") && is_secret_option(" pass_word ") && !is_secret_option("username"));
+    }
+
+    #[test]
+    fn completion_events_none() {
+        let mut s = Settings::new("plant", 3);
+        let (o, w) = s.client_options(false, ".", 0);
+        assert!(matches!(o.completion_events, CompletionEvents::Errors) && w.is_empty());
+        s.set_option("completionEvents", "all").unwrap();
+        assert!(matches!(s.client_options(false, ".", 0).0.completion_events, CompletionEvents::All));
+        // a failed connect must reach the driver
+        s.set_option("completionEvents", "none").unwrap();
+        let (o, w) = s.client_options(false, ".", 0);
+        assert!(matches!(o.completion_events, CompletionEvents::Errors));
+        assert_eq!(w.len(), 1);
     }
 
     #[test]

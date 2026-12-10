@@ -801,9 +801,11 @@ impl Host {
 
 fn check_seq(t: &Topic, n: &mut Node, p: &Payload, o: &mut Outcome) -> bool {
     let Some(seq) = p.seq else { return true };
-    let ok = n.seq.is_none_or(|cur| seq == (cur + 1) % 256);
-    if !ok {
-        o.warnings.push(format!("{} from {}: seq {}, expected {}", t.kind, place(t), seq, (n.seq.unwrap() + 1) % 256));
+    // seq is 0..255; a faulty node may send anything (no overflow on + 1)
+    let next = |cur: u64| (cur % 256 + 1) % 256;
+    let ok = n.seq.is_none_or(|cur| seq == next(cur));
+    if let (false, Some(cur)) = (ok, n.seq) {
+        o.warnings.push(format!("{} from {}: seq {}, expected {}", t.kind, place(t), seq, next(cur)));
     }
     n.seq = Some(seq);
     ok
@@ -1077,6 +1079,13 @@ mod tests {
         let o = h.on_message("spBv1.0/G/NBIRTH/N", &birth(&["a"]), 0);
         assert!(find(&o, UpdateKind::Stale, "b", "").is_some() && find(&o, UpdateKind::Stale, "a", "").is_none());
         assert!(find(&o, UpdateKind::Value, "a", "").is_some());
+
+        // a seq far out of range: no overflow, the next one is expected to be 0
+        let data = |seq: u64| payload(vec![metric(Some("a"), DOUBLE, Some("2"), None)], Some(seq));
+        let o = h.on_message("spBv1.0/G/NDATA/N", &data(u64::MAX), 0);
+        assert!(o.warnings.iter().any(|w| w.contains("expected 1")), "{:?}", o.warnings);
+        let o = h.on_message("spBv1.0/G/NDATA/N", &data(0), 0);
+        assert!(o.warnings.is_empty(), "{:?}", o.warnings);
     }
 
     fn find<'a>(o: &'a Outcome, kind: UpdateKind, metric: &str, device: &str) -> Option<&'a Update> {

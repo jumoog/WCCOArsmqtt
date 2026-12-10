@@ -222,15 +222,20 @@ impl Scram {
     }
 
     /// Checks the server-final message of a CONNACK's authentication data.
+    /// This ends the exchange: the next CONNACK (an automatic reconnect uses
+    /// the same object) needs an exchange of its own, the result of this one
+    /// does not count for it.
     pub fn verify_connack(&self, data: Option<&[u8]>) -> Result<(), String> {
-        match data {
+        let result = match data {
             Some(d) if !d.is_empty() => self.verify_final(d),
             _ if self.progress().verified => Ok(()),
             _ if self.progress().expected.is_none() => {
                 Err("the broker accepted the connection without the SCRAM exchange".into())
             }
             _ => Err("the broker sent no server signature (server-final message)".into()),
-        }
+        };
+        *self.progress() = Progress::default();
+        result
     }
 }
 
@@ -267,6 +272,9 @@ mod tests {
         // the server-final message in an AUTH packet, then a CONNACK without data
         assert_eq!(s.respond(b"v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=").unwrap(), b"");
         s.verify_connack(None).unwrap();
+        // a reconnect: the CONNACK needs an exchange of its own
+        assert!(s.verify_connack(None).unwrap_err().contains("without the SCRAM exchange"));
+        assert!(s.verify_connack(Some(b"v=6rriTRBi23WpRR/wtup+mMhUZUn/dB5nLTJRsjl95G4=")).is_err());
     }
 
     #[test]

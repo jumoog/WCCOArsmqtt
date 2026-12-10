@@ -241,7 +241,8 @@ pub fn normalize_name(name: &str) -> String {
     let mut dotted = String::with_capacity(trimmed.len());
     for prefix in ["ssl", "tls", "will", "auth"] {
         if trimmed.len() > prefix.len() + 1
-            && trimmed[..prefix.len()].eq_ignore_ascii_case(prefix)
+            // get(): None when the length falls inside a multi-byte character
+            && trimmed.get(..prefix.len()).is_some_and(|p| p.eq_ignore_ascii_case(prefix))
             && matches!(trimmed.as_bytes()[prefix.len()], b'_' | b'-')
         {
             dotted = format!("{prefix}.{}", &trimmed[prefix.len() + 1..]);
@@ -308,7 +309,7 @@ pub fn parse_duration(name: &str, v: &str) -> FfiResult<Duration> {
     if !secs.is_finite() || secs < 0.0 {
         return Err(bad(name, v, "expected a non-negative duration"));
     }
-    Ok(Duration::from_secs_f64(secs * mul))
+    Duration::try_from_secs_f64(secs * mul).map_err(|_| bad(name, v, "duration too long"))
 }
 
 pub fn parse_qos(name: &str, v: &str) -> FfiResult<QoS> {
@@ -832,6 +833,10 @@ mod tests {
         assert_eq!(normalize_name("will-delay_interval"), "will.delayinterval");
         assert!(is_known_option("SSL.enableServerCertAuth"));
         assert!(!is_known_option("nonsense"));
+        // a prefix length inside a multi-byte character
+        assert_eq!(normalize_name("tl€x"), "tl€x");
+        assert_eq!(normalize_name("ääx_y"), "ääxy");
+        assert!(!is_known_option("wi€l_topic"));
     }
 
     #[test]
@@ -841,6 +846,8 @@ mod tests {
         assert_eq!(parse_duration("x", "1.5").unwrap(), Duration::from_millis(1500));
         assert_eq!(parse_duration("x", "2min").unwrap(), Duration::from_secs(120));
         assert!(parse_duration("x", "-1").is_err());
+        assert!(parse_duration("x", "1e30").is_err());
+        assert!(parse_duration("x", "1e300h").is_err());
     }
 
     #[test]

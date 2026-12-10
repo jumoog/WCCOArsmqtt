@@ -183,6 +183,8 @@ rsmqttSetAddress("Pump1.hum",      "plant:line1/pump1;json=data.hum;ts=data.time
 
 `<broker>:<topic>[;qos=0|1|2][;retain[=0|1]][;nolocal][;rap][;rh=0|1|2][;json[=<path>]][;ts=<path>][;merge]`
 
+Addresses on the same topic share one subscription: it gets the highest `qos`, `nolocal` / `rap` if one of them asks for it, and the lowest `rh`.
+
 `<broker>:$spb/<group>/<edge node>[/<device>];metric=<name>|;online` (Sparkplug B, see below)
 
 - Input addresses subscribe. Filters with `+` / `#` and `$share/<group>/…` work too, and every matching message updates the DPE. A filter must be valid MQTT, or the address is refused: `#` only as the last level, `+` only as a whole level, `$share/<group>/<filter>` with a group without wildcards and a filter after it.
@@ -243,7 +245,7 @@ dyn elements (`dyn_string`, `dyn_int`, `dyn_uint`, `dyn_long`, `dyn_ulong`, `dyn
 - `dyn_blob`: JSON has no bytes, so the items are base64 strings (RFC 4648, padding optional on input): `["Zm9v","AP/+"]` both ways, and a single JSON string is one item. A payload that is no JSON array, string or `null` (e.g. raw binary data) is one item with its bytes as they are. Sparkplug `Bytes` / `File` metrics belong on a `blob` element, not a `dyn_blob`.
 - With `json=<path>` the array is taken from, or published at, that path: `json=data.values` reads `{"data":{"values":[1,2,3]}}`. A JSON string at the path is one item, even if its text looks like an array.
 
-Driver defaults for every connection, all of which can be overridden: `automaticReconnect=1`, `sendWhileDisconnected=1`, `maxBufferedMessages=10000`, `deleteOldestMessages=1`, and only failed operations are reported (`completionEvents=errors`).
+Driver defaults for every connection, all of which can be overridden: `automaticReconnect=1`, `sendWhileDisconnected=1`, `maxBufferedMessages=10000`, `deleteOldestMessages=1`, and only failed operations are reported (`completionEvents=errors`; a SUBSCRIBE with a refused filter counts as one, so every refused subscription is logged). `completionEvents=none` is replaced by `errors` with a warning: the driver needs the result of a failed connect.
 
 Where options behave differently from Paho C (paho.mqtt.rust with rustls):
 

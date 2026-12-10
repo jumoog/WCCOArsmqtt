@@ -273,6 +273,16 @@ impl Copies {
     }
 }
 
+/// Retain handling (rh=0..2) in the RSMQTT_SUB_* flags.
+const SUB_RH_MASK: i32 = 0x30;
+
+/// The flags of a subscription shared by several addresses: the on/off flags
+/// of all of them, and the lowest retain handling (the one that sends the
+/// most retained messages; OR-ing rh=1 and rh=2 would give the invalid 3).
+fn merge_sub_flags(a: i32, b: i32) -> i32 {
+    ((a | b) & !SUB_RH_MASK) | (a & SUB_RH_MASK).min(b & SUB_RH_MASK)
+}
+
 #[derive(Default)]
 pub struct Router {
     addresses: BTreeMap<String, Entry>,
@@ -329,11 +339,12 @@ impl Router {
         let qos = if addr.qos >= 0 { addr.qos } else { default_qos };
         let is_new = !self.subs.contains_key(&addr.topic);
         let sub = self.subs.entry(addr.topic.clone()).or_default();
-        let changed = is_new || qos > sub.qos || (addr.sub_flags & !sub.flags) != 0;
+        let flags = if is_new { addr.sub_flags } else { merge_sub_flags(sub.flags, addr.sub_flags) };
+        let changed = is_new || qos > sub.qos || flags != sub.flags;
         if is_new || qos > sub.qos {
             sub.qos = qos;
         }
-        sub.flags |= addr.sub_flags;
+        sub.flags = flags;
         sub.matching = address::is_wildcard_filter(&addr.topic);
         *sub.addresses.entry(full.to_string()).or_default() += 1;
         sub.plan_dirty = true;
@@ -1013,6 +1024,15 @@ mod tests {
         assert_eq!(r.remove("p:$state", true), None);
         assert_eq!(r.remove("p:out", false), None);
         assert!(!r.has_addresses());
+
+        // retain handling of a shared filter: the lowest, never rh=1 | rh=2 = 3
+        assert_eq!(r.add("p:x;rh=2", false, true, 1).unwrap(), Added::Subscribe("x".into()));
+        assert_eq!(r.filter("x").unwrap().flags, 0x20);
+        assert_eq!(r.add("p:x;rh=1;rap", false, true, 1).unwrap(), Added::Subscribe("x".into()));
+        assert_eq!(r.filter("x").unwrap().flags, 0x10 | 0x08);
+        assert_eq!(r.add("p:x;rh=2", false, true, 1).unwrap(), Added::Nothing);
+        assert_eq!(r.add("p:x", false, true, 1).unwrap(), Added::Subscribe("x".into()));
+        assert_eq!(r.filter("x").unwrap().flags, 0x08);
     }
 
     #[test]

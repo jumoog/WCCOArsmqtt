@@ -788,11 +788,15 @@ pub unsafe extern "C" fn rsmqtt_wincc_settings_get(s: *const RsmqttWinccSettings
 }
 
 /// Sets SUBSCRIBE_QOS, PUBLISH_QOS, PUBLISH_RETAIN or RECONNECT_INTERVAL_MS
-/// (config file); -1 for other fields.
+/// (config file); -1 for other fields and for a QoS that is not 0, 1 or 2
+/// (the setting then keeps its value).
 #[no_mangle]
 pub unsafe extern "C" fn rsmqtt_wincc_settings_set(s: *mut RsmqttWinccSettings, field: c_int, value: i64) -> c_int {
     guard(-1, || {
         let s = s.as_mut().ok_or("null settings")?;
+        if matches!(field, SETTINGS_SUBSCRIBE_QOS | SETTINGS_PUBLISH_QOS) && !(0..=2).contains(&value) {
+            return Err(format!("QoS {value} is not 0, 1 or 2"));
+        }
         match field {
             SETTINGS_SUBSCRIBE_QOS => s.subscribe_qos = value as i32,
             SETTINGS_PUBLISH_QOS => s.publish_qos = value as i32,

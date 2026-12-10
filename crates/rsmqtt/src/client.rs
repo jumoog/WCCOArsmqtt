@@ -208,7 +208,9 @@ impl Shared {
 
         let emit = match self.completion_events {
             CompletionEvents::All => true,
-            CompletionEvents::Errors => ev.rc != RSMQTT_SUCCESS,
+            // also a SUBSCRIBE / UNSUBSCRIBE with only some filters refused,
+            // which is a success as a whole
+            CompletionEvents::Errors => ev.rc != RSMQTT_SUCCESS || ev.reason_codes.iter().any(|r| *r >= 0x80),
             CompletionEvents::None => false,
         };
         if emit {

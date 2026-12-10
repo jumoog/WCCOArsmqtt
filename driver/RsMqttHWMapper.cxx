@@ -43,7 +43,7 @@ PVSSboolean RsMqttHWMapper::addDpPa(DpIdentifier &dpId, PeriphAddr *confPtr)
   {
     addrError(CharString("address '") + name.c_str() + "': unsupported transformation type " +
               CharString((int) confPtr->getTransformationType()) + " (use 1000..1008)");
-    return TreeHWMapper::addDpPa(dpId, confPtr, HWMapDpPa::TransformationError);
+    return addFailed(dpId, confPtr, HWMapDpPa::TransformationError);
   }
   bool dyn = isDynElement(dpId);  // every data type works for dyn elements too
   confPtr->setTransform(new RsMqttTrans(confPtr->getTransformationType(), dyn));
@@ -53,7 +53,7 @@ PVSSboolean RsMqttHWMapper::addDpPa(DpIdentifier &dpId, PeriphAddr *confPtr)
   if ( !RsMqttAddress::parse(name, addr, err) )
   {
     addrError(CharString("address '") + name.c_str() + "': " + err.c_str());
-    return TreeHWMapper::addDpPa(dpId, confPtr, HWMapDpPa::AddressError);
+    return addFailed(dpId, confPtr, HWMapDpPa::AddressError);
   }
   addr.dyn = dyn;
   // DPEs with the same address string share its HW object and JSON handling
@@ -75,13 +75,22 @@ PVSSboolean RsMqttHWMapper::addDpPa(DpIdentifier &dpId, PeriphAddr *confPtr)
   if ( !input && !spbCommand && (addr.isState || RsMqttAddress::isWildcardFilter(addr.topic)) )
   {
     addrError(CharString("address '") + name.c_str() + "': cannot publish to a topic filter, $state or ;online");
-    return TreeHWMapper::addDpPa(dpId, confPtr, HWMapDpPa::AddressError);
+    return addFailed(dpId, confPtr, HWMapDpPa::AddressError);
   }
 
-  if ( !TreeHWMapper::addDpPa(dpId, confPtr, HWMapDpPa::getInitialError(confPtr)) )
-    return PVSS_FALSE;
+  // refused by the router (logged there), e.g. colliding merge paths
+  RsMqttConnections::Added added = conns.addAddress(name, addr, input);
+  if ( added == RsMqttConnections::Added::Error )
+    return addFailed(dpId, confPtr, HWMapDpPa::AddressError);
 
-  if ( conns.addAddress(name, addr, input) )
+  if ( !TreeHWMapper::addDpPa(dpId, confPtr, HWMapDpPa::getInitialError(confPtr)) )
+  {
+    conns.removeAddress(name, addr, input);
+    return PVSS_FALSE;
+  }
+  uncounted.erase(dpId);
+
+  if ( added == RsMqttConnections::Added::New )
   {
     // first DPE with this address: create its HWObject
     HWObject *hwObj = new HWObject;
@@ -94,6 +103,14 @@ PVSSboolean RsMqttHWMapper::addDpPa(DpIdentifier &dpId, PeriphAddr *confPtr)
   return PVSS_TRUE;
 }
 
+PVSSboolean RsMqttHWMapper::addFailed(DpIdentifier &dpId, PeriphAddr *confPtr, HWMapDpPa::e_AddressErrors error)
+{
+  if ( !TreeHWMapper::addDpPa(dpId, confPtr, error) )
+    return PVSS_FALSE;
+  uncounted.insert(dpId);
+  return PVSS_TRUE;
+}
+
 //--------------------------------------------------------------------------------
 
 PVSSboolean RsMqttHWMapper::clrDpPa(DpIdentifier &dpId, PeriphAddr *confPtr)
@@ -102,6 +119,10 @@ PVSSboolean RsMqttHWMapper::clrDpPa(DpIdentifier &dpId, PeriphAddr *confPtr)
   DEBUG_DRV_USR1("clrDpPa " << name.c_str());
 
   RsMqttConnections &conns = RsMqttConnections::instance();
+  // a config registered with an error holds no reference to its address
+  if ( uncounted.erase(dpId) )
+    return TreeHWMapper::clrDpPa(dpId, confPtr);
+
   if ( const RsMqttAddress *parsed = conns.parsed(name) )
   {
     RsMqttAddress addr = *parsed;  // copy: removeAddress may erase it
