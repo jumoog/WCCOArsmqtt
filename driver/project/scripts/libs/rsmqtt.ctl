@@ -730,15 +730,16 @@ bool rsmqttPanelIsKeyPasswordOpt(string name)
   return n == "sslprivatekeypassword" || n == "tlsprivatekeypassword";
 }
 
-/** The stored key password entry of a broker's Config.Options ("" = none). */
+/** The stored key password entry of a broker's Config.Options ("" = none):
+    the last one, which is the one the driver uses. */
 string rsmqttPanelStoredKeyPasswordOpt(string broker)
 {
   dyn_string opts;
   if ( broker != "" && dpExists(rsmqttBrokerDp(broker)) )
     dpGet(rsmqttBrokerDp(broker) + ".Config.Options", opts);
-  for (int i = 1; i <= dynlen(opts); i++)
-    if ( rsmqttPanelIsKeyPasswordOpt(rsmqttPanelOptName(opts[i])) && rsmqttPanelOptValue(opts[i]) != "" )
-      return opts[i];
+  for (int i = dynlen(opts); i >= 1; i--)
+    if ( rsmqttPanelIsKeyPasswordOpt(rsmqttPanelOptName(opts[i])) )
+      return rsmqttPanelOptValue(opts[i]) != "" ? opts[i] : "";
   return "";
 }
 

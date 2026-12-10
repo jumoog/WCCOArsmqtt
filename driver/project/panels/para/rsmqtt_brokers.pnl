@@ -1103,8 +1103,8 @@ LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 T 
 3
 LANG:10000 30 Hostname im Zertifikat prüfen
-LANG:10001 39 Verify the host name in the certificate
-LANG:10027 39 Verify the host name in the certificate
+LANG:10001 31 Verify host name in certificate
+LANG:10027 31 Verify host name in certificate
 
 0 
 3

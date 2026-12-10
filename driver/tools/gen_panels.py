@@ -660,7 +660,7 @@ def broker_panel():
     p.textfield("txtTrust", 18, y + 40, 230, y + 66)
     p.textfield("txtKeyStore", 238, y + 40, 450, y + 66)
     p.textfield("txtKey", 458, y + 40, 690, y + 66)
-    p.checkbox("chkVerify", 18, y + 72, 290, y + 96, "Hostname im Zertifikat prüfen", "Verify the host name in the certificate")
+    p.checkbox("chkVerify", 18, y + 72, 290, y + 96, "Hostname im Zertifikat prüfen", "Verify host name in certificate")
     # an encrypted key (ENCRYPTED PRIVATE KEY); stored as ssl.privateKeyPassword in Config.Options
     p.label("lblKeyPassword", 300, y + 76, 150, "Passwort des Schlüssels", "Key password", bold=False)
     p.textfield("txtKeyPassword", 458, y + 72, 690, y + 98, length=255, password=True)

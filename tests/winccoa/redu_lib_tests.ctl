@@ -1,4 +1,4 @@
-// Checks of the redundancy functions in scripts/libs/rsmqtt.ctl.
+// Checks of the redundancy and broker config functions in scripts/libs/rsmqtt.ctl.
 // Appended to the library source and run with evalScript(); `simulated`
 // TRUE means the caller replaced isRedundant() with TRUE in the library.
 //
@@ -60,6 +60,31 @@ dyn_string main(bool simulated)
   check(pre + "rsmqttDriverDps skips _RsMqttDriver_3_2", dynContains(drivers, "_RsMqttDriver_3") > 0 && dynlen(dynPatternMatch("*_3_2", drivers)) == 0,
         strjoin(drivers, ","));
   check(pre + "rsmqttGetBrokerDriver", rsmqttGetBrokerDriver("o_lib") == 3, (string) rsmqttGetBrokerDriver("o_lib"));
+
+  // secret entries of Config.Options are stored encrypted (if there is a public key)
+  check(pre + "rsmqttIsSecretOption", rsmqttIsSecretOption("ssl.privateKeyPassword") && rsmqttIsSecretOption(" TLS_Private_Key_Password ") &&
+        rsmqttIsSecretOption("redu.password") && rsmqttIsSecretOption("auth.data") && !rsmqttIsSecretOption("maxInflight") &&
+        !rsmqttIsSecretOption("username"));
+  string pub;
+  dpGet("_DriverSecurity.PublicKey", pub);
+  rsmqttSetBrokerConfig("o_lib", makeMapping("Options", makeDynString("maxInflight=10", "tls.privateKeyPassword=old",
+                                                                     "ssl.privateKeyPassword=k", "redu.password=r")));
+  dyn_string stored;
+  dpGet("_RsMqtt_o_lib.Config.Options", stored);
+  bool enc = dynlen(stored) == 4 && stored[1] == "maxInflight=10" &&
+             rsmqttIsEncryptedPassword(rsmqttPanelOptValue(stored[3])) && rsmqttIsEncryptedPassword(rsmqttPanelOptValue(stored[4]));
+  if ( pub != "" )
+    check(pre + "rsmqttSetBrokerConfig encrypts secret options", enc, enc ? "" : strjoin(stored, " | "));
+  else
+    check(pre + "rsmqttSetBrokerConfig keeps secret options without a public key", stored[3] == "ssl.privateKeyPassword=k", strjoin(stored, " | "));
+  dyn_string again = stored;
+  rsmqttSetBrokerConfig("o_lib", makeMapping("Options", stored));
+  dpGet("_RsMqtt_o_lib.Config.Options", again);
+  check(pre + "  ... and saving them again changes nothing", strjoin(again, "|") == strjoin(stored, "|"));
+  check(pre + "rsmqttPanelStoredKeyPasswordOpt takes the last entry (the driver's)",
+        rsmqttPanelStoredKeyPasswordOpt("o_lib") == stored[3]);
+  rsmqttSetBrokerConfig("o_lib", makeMapping("Options", makeDynString("maxInflight=10", "ssl.privateKeyPassword=")));
+  check(pre + "  ... and none for an empty one", rsmqttPanelStoredKeyPasswordOpt("o_lib") == "");
 
   // status line: both hosts in a redundant project
   dpSetWait("_RsMqtt_o_lib_2.State.ConnState", 1);

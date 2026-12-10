@@ -269,8 +269,10 @@ fn tls_trust_store() {
 }
 
 /// Mutual TLS with an encrypted client key: RSMQTT_TEST_MTLS_URI=mqtts://localhost:18844
-/// and RSMQTT_TEST_CERTS=<tests/broker/certs> (ca.crt, client.crt and
-/// client-enc.key, encrypted PKCS#8 with "secret", from make-certs.sh).
+/// and RSMQTT_TEST_CERTS=tests/broker/certs (ca.crt, client.crt and
+/// client-enc.key, encrypted PKCS#8 with "secret", from make-certs.sh). A
+/// relative folder is taken from the repository root, not from the crate's
+/// folder that cargo runs the tests in.
 #[test]
 fn tls_encrypted_client_key() {
     let (Some(u), Some(dir)) = (
@@ -279,7 +281,9 @@ fn tls_encrypted_client_key() {
     ) else {
         return eprintln!("RSMQTT_TEST_MTLS_URI / RSMQTT_TEST_CERTS not set; skipped");
     };
-    let path = |f: &str| std::path::Path::new(&dir).join(f).to_string_lossy().into_owned();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = root.join(dir); // an absolute `dir` replaces `root`
+    let path = |f: &str| dir.join(f).to_string_lossy().into_owned();
     let (ca, cert, key) = (path("ca.crt"), path("client.crt"), path("client-enc.key"));
     let client = |id: &str, password: &str| {
         Cli::new(&[
