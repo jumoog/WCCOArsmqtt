@@ -3,3 +3,4 @@
 /examples/cpp/build
 /tests/broker/certs
 /.cargo/config.toml
+/docker/.env

@@ -1,0 +1,49 @@
+# WinCC OA test project with the rsmqtt driver plus a mosquitto broker.
+# See docker/README.md.
+#
+#   $env:OA_PACKAGES = "C:\Users\<you>\Downloads\WinCCOA-3.21.7-debian.x86_64"
+#   $env:LICENSESERVER = "host.docker.internal"     # optional, else demo mode
+#   docker compose -f docker/compose.yaml up -d --build
+
+name: rsmqtt-test
+
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ../tests/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    # not published on the host: the host's own test broker uses 18830/18831
+
+  # publishes the inputs of the example datapoints MqttDemo_Line1/2
+  simulator:
+    image: eclipse-mosquitto:2
+    entrypoint: ["sh", "/simulate.sh"]
+    restart: unless-stopped
+    volumes:
+      - ./demo/simulate.sh:/simulate.sh:ro
+    depends_on:
+      - broker
+
+  winccoa:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      additional_contexts:
+        oa-packages: ${OA_PACKAGES:?set OA_PACKAGES to the folder with the WinCC OA Debian packages}
+    image: rsmqtt-winccoa:3.21
+    hostname: rsmqtt-winccoa
+    environment:
+      # CodeMeter license server(s), comma separated; empty = no license (demo mode)
+      LICENSESERVER: ${LICENSESERVER:-}
+      RSMQTT_BROKER_URI: tcp://broker:1883
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - oaproj:/home/winccoa/oaproj
+    depends_on:
+      - broker
+    # PMON stops the managers, then CodeMeter returns the license
+    stop_grace_period: 60s
+
+volumes:
+  oaproj:

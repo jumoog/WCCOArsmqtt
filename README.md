@@ -398,6 +398,57 @@ A redundant system needs a license, so the driver can act as a host of a redunda
 
 [tests/winccoa/redu_lib_tests.ctl](tests/winccoa/redu_lib_tests.ctl) checks the redundancy functions of `rsmqtt.ctl` (twins, lists, status line, `rsmqttUpgradeToRedundant()`), once as a single system and once with `isRedundant()` replaced by `TRUE`; the file header shows how to run it.
 
+### Test project in Docker
+
+[docker/](docker) runs the driver in a Linux test project (WinCC OA 3.21, based on the DemoApplication) with a mosquitto broker. The WinCC OA Debian packages are not in the repository; `OA_PACKAGES` names the folder of the Debian download.
+
+```powershell
+$env:OA_PACKAGES = "C:\Users\<you>\Downloads\WinCCOA-3.21.7-debian.x86_64"
+```
+
+```powershell
+docker compose -f docker/compose.yaml up -d --build
+```
+
+The project comes with the broker `plant` (driver 3) and is ready once the container reports healthy (1–2 minutes). A rebuilt image brings the current driver, libraries and panels; the project stays in its volume until `docker compose -f docker/compose.yaml down -v`.
+
+License: with a CodeMeter license server on the Windows host ("Network Server" enabled in CodeMeter WebAdmin, TCP and UDP 22350 open in the firewall), set `$env:LICENSESERVER = "host.docker.internal"` before `up`. Without it the project runs in demo mode (the driver stops after 2 hours). Siemens does not support WinCC OA in Docker Desktop or WSL.
+
+Settings can go into `docker/.env` (git-ignored; template [.env.example](docker/.env.example)).
+
+Example datapoints `MqttDemo_Line1` and `MqttDemo_Line2` (type `RsMqttDemo`) show the address kinds; the `simulator` service publishes their inputs every 2 s:
+
+| DPE | Address (`demo/line1/…`) | |
+|---|---|---|
+| `temp` | `temp` | input, plain number; follows the setpoint |
+| `setpoint` | `setpoint;qos=1;retain` | output; change it and watch `temp` |
+| `pump.speed`, `.running`, `.mode` | `pump;json=speed;ts=time`, `json=running`, `json=mode` | inputs from one JSON message, source time from `time` |
+| `history` | `history` | input, `dyn_float` from a JSON array |
+| `status.text`, `.alarm` | `status;json=text;merge`, `json=alarm;ts=time;merge` | outputs, one JSON message together |
+| `online` | `plant:$state` | connection state |
+
+#### Redundant pair (left and right server)
+
+```powershell
+docker compose -f docker/compose.redu.yaml up -d --build
+```
+
+- `left` and `right` are the two servers as the system overview shows them. The left server starts first and is active; the right one starts once the left one is up.
+- Each server uses its own license: `LEFT_LICENSE` and `RIGHT_LICENSE` take the license container serial as `cmu --list` shows it, e.g. `130-1234567890`. The licenses need the redundancy option; redundancy does not run in demo mode.
+- ULC UX: `https://localhost:9443/data/ulc/start.html` (left) and `:9444` (right), self-signed certificate. Every browser tab opens GEDI as root; `ULC_UI_ARGUMENTS` sets other UI start parameters.
+- MCP: with `MCP_API_TOKEN` set, both servers run the WinCC OA MCP server, left on `http://127.0.0.1:3000/mcp`, right on `:3001` (bearer token; `MCP_TOOLS` selects the tools). A switchover is a `dp-set` of `_ReduManager_2.Command.ActiveSet` = 1 (right becomes active) or `_ReduManager.Command.ActiveSet` = 1 (left).
+- Set addresses and values on the active server: writes from the passive one are discarded.
+
+`docker compose -f docker/compose.redu.yaml down -v` drops both projects.
+
+Logs: `docker compose -f docker/compose.yaml logs -f winccoa`. Run a CTRL script in the container:
+
+```powershell
+docker compose -f docker/compose.yaml exec winccoa bash -c '$OAINST/bin/WCCOActrl -config $OAPROJ/config/config -num 99 -log +stdout tests/service_demo.ctl'
+```
+
+`tests/winccoa/option_tests.ctl` does not run in the container yet.
+
 ### Stress tests
 
 [crates/rsmqtt/tests/stress.rs](crates/rsmqtt/tests/stress.rs) checks message counts, duplicates and per-topic order under load. Run it in release mode against the broker above; `RSMQTT_STRESS_SCALE` multiplies every count:

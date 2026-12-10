@@ -1,0 +1,108 @@
+# Redundant WinCC OA test project with the rsmqtt driver: left and right
+# server (host 1 / host 2) plus a mosquitto broker. See docker/README.md.
+#
+# Each server uses its own license container (useCMContainerSerialNumber) on
+# the CodeMeter license server. The right server starts only after the left
+# one is healthy (all managers running, rsmqtt datapoints created), so the
+# left server is the active one and the right server takes over its database.
+#
+# Settings in docker/.env (git-ignored, see .env.example) or the environment:
+#   OA_PACKAGES, LICENSESERVER, LEFT_LICENSE, RIGHT_LICENSE
+#
+#   docker compose -f docker/compose.redu.yaml up -d --build
+
+name: rsmqtt-redu
+
+x-winccoa: &winccoa
+  image: rsmqtt-winccoa:3.21
+  environment: &env
+    LICENSESERVER: ${LICENSESERVER:-host.docker.internal}
+    RSMQTT_BROKER_URI: tcp://broker:1883
+    # data/event entries: left server first ($$ is a literal $ in compose)
+    RSMQTT_REDU_HOSTS: left$$right
+    # ULC UX on both servers: https://localhost:<LEFT|RIGHT_ULC_PORT>/data/ulc/start.html
+    RSMQTT_ULC_ARGS: ${ULC_UI_ARGUMENTS:--m gedi -user root:}
+    # WinCC OA MCP server on both servers (empty token: not started)
+    MCP_API_TOKEN: ${MCP_API_TOKEN:-}
+    MCP_MODE: http
+    MCP_HTTP_HOST: 0.0.0.0
+    MCP_HTTP_PORT: "3000"
+    MCP_AUTH_TYPE: bearer
+    IP_FILTER_ENABLED: "false"
+    WINCCOA_FIELD: default
+    TOOLS: ${MCP_TOOLS:-datapoints/dp_basic,datapoints/dp_set,datapoints/dp_types,common/common_query,manager/manager_list,manager/manager_control}
+  # WinCC OA resolves the host names (forward and reverse): fixed addresses
+  # in /etc/hosts, so "left" and "right" resolve even while the other
+  # container is stopped (Docker's DNS knows running containers only and
+  # answers reverse lookups with the container name)
+  extra_hosts:
+    - host.docker.internal:host-gateway
+    - left:10.89.21.11
+    - right:10.89.21.12
+  stop_grace_period: 60s
+
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ../tests/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  # publishes the inputs of the example datapoints MqttDemo_Line1/2
+  simulator:
+    image: eclipse-mosquitto:2
+    entrypoint: ["sh", "/simulate.sh"]
+    restart: unless-stopped
+    volumes:
+      - ./demo/simulate.sh:/simulate.sh:ro
+    depends_on:
+      - broker
+
+  left:
+    <<: *winccoa
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      additional_contexts:
+        oa-packages: ${OA_PACKAGES:?set OA_PACKAGES to the folder with the WinCC OA Debian packages}
+    hostname: left
+    environment:
+      <<: *env
+      RSMQTT_LICENSE: ${LEFT_LICENSE:?set LEFT_LICENSE to the serial of the left server's license container}
+    networks:
+      default:
+        ipv4_address: 10.89.21.11
+    ports:
+      - 127.0.0.1:${LEFT_MCP_PORT:-3000}:3000
+      - 127.0.0.1:${LEFT_ULC_PORT:-9443}:8443
+    volumes:
+      - left:/home/winccoa/oaproj
+    depends_on:
+      - broker
+
+  right:
+    <<: *winccoa
+    hostname: right
+    environment:
+      <<: *env
+      RSMQTT_LICENSE: ${RIGHT_LICENSE:?set RIGHT_LICENSE to the serial of the right server's license container}
+    networks:
+      default:
+        ipv4_address: 10.89.21.12
+    ports:
+      - 127.0.0.1:${RIGHT_MCP_PORT:-3001}:3000
+      - 127.0.0.1:${RIGHT_ULC_PORT:-9444}:8443
+    volumes:
+      - right:/home/winccoa/oaproj
+    depends_on:
+      left:
+        condition: service_healthy
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.89.21.0/24
+
+volumes:
+  left:
+  right:
