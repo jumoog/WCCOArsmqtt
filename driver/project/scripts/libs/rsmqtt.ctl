@@ -903,6 +903,15 @@ bool rsmqttPanelConfirmDiscard()
 //------------------------------------------------------------------------------
 // overview table (tabBrokers): one line per broker, updated every second
 
+/** TRUE while the panel fills or rebuilds the table: its selection events are
+    the panel's own then. */
+bool g_rsmqttPanelTableBusy;
+
+/** The broker whose selection in the table was just refused (the question
+    about unsaved changes answered with No), and when. */
+string g_rsmqttPanelRefused;
+time g_rsmqttPanelRefusedAt;
+
 /** Selects the line of `broker` ("" or unknown: none). */
 void rsmqttPanelSelectRow(string broker)
 {
@@ -935,12 +944,15 @@ void rsmqttPanelUpdateTable()
   }
   if ( rebuild )
   {
+    // the selection changes on the way: the table's events ignore it meanwhile
+    g_rsmqttPanelTableBusy = TRUE;
     setValue("tabBrokers", "deleteAllLines");
     for (int i = 1; i <= dynlen(brokers); i++)
       setValue("tabBrokers", "appendLine", "broker", brokers[i]);
     string shown;
     getValue("lblShown", "text", shown);
     rsmqttPanelSelectRow(shown);
+    g_rsmqttPanelTableBusy = FALSE;
   }
 
   // redundant project: the state of the active host, as in the form
@@ -965,14 +977,41 @@ void rsmqttPanelUpdateTable()
   }
 }
 
-void rsmqttPanelTableClicked(int row)
+/** The table's Clicked and SelectionChanged events (a click, the arrow keys):
+    shows the selected broker. A click raises both events, so this reads the
+    selection when it runs instead of taking the event's row, and runs one
+    call at a time: the second call finds the broker shown, or the shown
+    broker selected again after a No. The selection cannot be cleared, so
+    after a No while the form holds a new broker the refused line stays
+    selected: its twin call is skipped instead of asking again. */
+synchronized void rsmqttPanelTableSelectionChanged()
 {
-  if ( row < 0 )
+  if ( g_rsmqttPanelTableBusy )
+    return;
+  dyn_int lines;
+  getValue("tabBrokers", "getSelectedLines", lines);
+  if ( dynlen(lines) != 1 )
     return;
   string broker;
-  getValue("tabBrokers", "cellValueRC", row, "broker", broker);
-  if ( broker != "" )
-    rsmqttPanelSelect(broker);
+  getValue("tabBrokers", "cellValueRC", lines[1], "broker", broker);
+  if ( broker == "" )
+    return;
+  if ( broker == g_rsmqttPanelRefused && (float) (getCurrentTime() - g_rsmqttPanelRefusedAt) < 1.0 )
+  {
+    g_rsmqttPanelRefused = "";
+    return;
+  }
+  if ( !rsmqttPanelSelect(broker, TRUE) )
+  {
+    g_rsmqttPanelRefused = broker;
+    g_rsmqttPanelRefusedAt = getCurrentTime();
+  }
+}
+
+/** The Clicked script of panels generated before the SelectionChanged event. */
+void rsmqttPanelTableClicked(int row)
+{
+  rsmqttPanelTableSelectionChanged();
 }
 
 //------------------------------------------------------------------------------
@@ -992,30 +1031,37 @@ void rsmqttPanelInit(string broker)
   rsmqttPanelUpdateTable();
   if ( broker == "" && dynlen(brokers) > 0 )
     broker = brokers[1];
+  g_rsmqttPanelTableBusy = TRUE;   // until the broker to start with is shown and selected
   if ( broker != "" && dynContains(brokers, broker) > 0 )
     rsmqttPanelShow(broker);
   else
     rsmqttPanelClear(broker);
+  g_rsmqttPanelTableBusy = FALSE;
   startThread("rsmqttPanelStateLoop");
 }
 
-/** An existing broker was picked in the list or the table. */
-void rsmqttPanelSelect(string broker)
+/** An existing broker was picked in the list or (`fromTable`) the table.
+    Returns FALSE if the user kept the unsaved changes instead. */
+bool rsmqttPanelSelect(string broker, bool fromTable = FALSE)
 {
   string shown;
   getValue("lblShown", "text", shown);
   if ( broker == shown )
   {
     setValue("cmbBroker", "text", broker);
-    return;
+    return TRUE;
   }
   if ( !rsmqttPanelConfirmDiscard() )
   {
-    setValue("cmbBroker", "text", shown);
+    // the list shows the refused pick: back to the shown broker; a table
+    // pick left the name field alone (it may hold a new broker's name)
+    if ( !fromTable )
+      setValue("cmbBroker", "text", shown);
     rsmqttPanelSelectRow(shown);
-    return;
+    return FALSE;
   }
   rsmqttPanelShow(broker);
+  return TRUE;
 }
 
 /** "New": an empty form (after asking about unsaved changes). */
@@ -1392,14 +1438,28 @@ void rsmqttPanelUpdateState()
   getMultiValue("cmbBroker", "text", broker, "txtSpbHost", "text", spb1, "txtSpbHost2", "text", spb2);
   spb1 = strltrim(strrtrim(spb1));
   spb2 = strltrim(strrtrim(spb2));
-  string spb;
+  // one line in the Sparkplug frame (shortened if too long), the topics in full in its tooltip
+  string spb, spbTip;
   if ( spb1 == "" && spb2 == "" )
-    spb = rsmqttT("Keine Host Application: Sparkplug-Adressen lesen und schreiben trotzdem.",
-                  "No host application: Sparkplug addresses read and write all the same.");
+    spb = rsmqttT("Keine primäre Host Application", "No primary host application");
+  else if ( spb2 == "" )
+  {
+    spb = "STATE-Topic: spBv1.0/STATE/" + spb1;
+    spbTip = spb;
+  }
   else
-    spb = "STATE: " + (spb1 != "" ? "spBv1.0/STATE/" + spb1 : "-") +
-          (spb2 != "" ? rsmqttT("   (2. Host: ", "   (2nd host: ") + "spBv1.0/STATE/" + spb2 + ")" : "");
-  setValue("lblSpbState", "text", spb);
+  {
+    string t1 = spb1 != "" ? "spBv1.0/STATE/" + spb1 : "-";
+    spb = "STATE-Topics: " + t1 + ", spBv1.0/STATE/" + spb2;
+    spbTip = "STATE-Topics:\n" + t1 + "\nspBv1.0/STATE/" + spb2 + rsmqttT(" (Host 2)", " (host 2)");
+  }
+  if ( uniStrLen(spb) > 52 )
+    spb = uniSubStr(spb, 0, 49) + "...";
+  // only on a change: setting the tooltip every second would close it while it is read
+  string oldSpb, oldTip;
+  getMultiValue("lblSpbState", "text", oldSpb, "lblSpbState", "toolTipText", oldTip);
+  if ( spb != oldSpb || spbTip != oldTip )
+    setMultiValue("lblSpbState", "text", spb, "lblSpbState", "toolTipText", spbTip);
 
   string dp = rsmqttBrokerDp(broker);
   if ( broker == "" || !dpExists(dp) )
@@ -1424,8 +1484,15 @@ void rsmqttPanelUpdateState()
         sdp + ".State.MessagesIn", msgIn, sdp + ".State.MessagesOut", msgOut);
 
   int drv = rsmqttGetBrokerDriver(broker);
-  string info = (uri != "" ? uri : "-") + rsmqttT("   Client-ID: ", "   client id: ") + (clientId != "" ? clientId : "-") +
-                rsmqttT("   Nachrichten ein/aus: ", "   messages in/out: ") + msgIn + " / " + msgOut;
+  // only what the driver reports: a deactivated broker has no URI or client id
+  dyn_string parts;
+  if ( uri != "" )
+    dynAppend(parts, uri);
+  if ( clientId != "" )
+    dynAppend(parts, rsmqttT("Client-ID: ", "client id: ") + clientId);
+  if ( uri != "" || msgIn > 0 || msgOut > 0 )
+    dynAppend(parts, rsmqttT("Nachrichten ein/aus: ", "messages in/out: ") + msgIn + " / " + msgOut);
+  string info = rsmqttPanelJoin(parts, "   ");
   string hostText = isRedundant() ? rsmqttT("Host ", "host ") + host + ": " : "";
   string drvText = drv > 0 ? rsmqttT("   (Treiber " + drv + ")", "   (driver " + drv + ")")
                            : rsmqttT("   (keinem Treiber zugeordnet)", "   (not assigned to a driver)");

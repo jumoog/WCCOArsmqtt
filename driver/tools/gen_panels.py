@@ -166,23 +166,38 @@ class Panel:
 
     # ----------------------------------------------------------- shapes
 
-    def label(self, name, x, y, w, de, en=None, ru=None, bold=True):
+    def label(self, name, x, y, w, de, en=None, ru=None, bold=True, font=None, height=14, color='"_3DText"'):
         sid, ser = self.next()
         x += self.ox
         self.add([
             f"2 {sid}", f'"{name}"', '""',
-            f'1 {x} {y} E E E 1 E 1 E N "_3DText" E N "_3DFace" E E',
+            f'1 {x} {y} E E E 1 E 1 E N {color} E N "_3DFace" E E',
             " E E", f"{ser} 0 0 0 0 0", "E E E",
             *tip(),
             "4", '"sizePolicy" "Fixed Fixed"', '"layoutAlignment" "AlignCenter"',
             '"dashclr"N "_Transparent"', '"antiAliased" "0"',
-            f"E E 0 1 1 0 1 E U  1 E {x} {y} {x + w} {y + 14}",
+            f"E E 0 1 1 0 1 E U  1 E {x} {y} {x + w} {y + height}",
             f'0 0 0 "0s" 0 0 0 192 0 0  {x} {y} 1',
-            *fonts(FONT_BOLD if bold else FONT_NORMAL),
+            *fonts(font or (FONT_BOLD if bold else FONT_NORMAL)),
             "0 3", *lang(de, en, ru),
         ])
 
-    def textfield(self, name, x1, y1, x2, y2, length=1000, password=False):
+    def frame(self, name, x1, y1, x2, y2, de, en=None):
+        """A titled group frame (layout of Frame1 in panels/para/address_iec_qos.pnl)."""
+        sid, ser = self.next()
+        x1, x2 = x1 + self.ox, x2 + self.ox
+        self.add([
+            f"30 {sid}", f'"{name}"', '""',
+            f'1 {x1} {y2} E E E 1 E 1 E N "_3DText" E N "_Transparent" E E',
+            " E E", f"{ser} 0 0 0 0 0", "E E E",
+            "1", "3", *lang(""), "",
+            "3", '"layoutAlignment" "AlignCenter"', '"dashclr"N "_Transparent"', '"antiAliased" "0"',
+            f"E E 0 1 1 0 1 E U  0 E {x1} {y1} {x2} {y2}",
+            *fonts(FONT_BOLD),
+            "0 3", *lang(de, en),
+        ])
+
+    def textfield(self, name, x1, y1, x2, y2, length=1000, password=False, tooltip=("", "")):
         sid, ser = self.next()
         x1, x2 = x1 + self.ox, x2 + self.ox
         fmt = "S" if password else "s"   # "S" hides the input (as vision/loginConfirmation.pnl)
@@ -190,13 +205,13 @@ class Panel:
             f"14 {sid}", f'"{name}"', '""',
             f'1 {x1 - 2} {y1} E E E 1 E 1 E N "_WindowText" E N "_Window" E E',
             " E E", f"{ser} 0 0 0 0 0", "E E E",
-            *tip(),
+            *tip(*tooltip),
             "1", '"layoutAlignment" "AlignCenter"', *fonts(FONT_NORMAL),
             f"0  {x1} {y1} {x2} {y2}",
             f'3 "{length}{fmt}" {length} 0 0 0 0 -1  E E E',
         ])
 
-    def combobox(self, name, x1, y1, x2, y2, items=(), init=None, changed=None):
+    def combobox(self, name, x1, y1, x2, y2, items=(), init=None, changed=None, tooltip=("", "")):
         """items: list of (de, en) tuples; the first one is preselected."""
         sid, ser = self.next()
         x1, x2 = x1 + self.ox, x2 + self.ox
@@ -204,7 +219,7 @@ class Panel:
             f"22 {sid}", f'"{name}"', '""',
             f'1 {x1 - 2} {y1} E E E 1 E 1 E N "_WindowText" E N "_Window" E E',
             " E E", f"{ser} 0 0 0 0 0", "E E E",
-            *tip(),
+            *tip(*tooltip),
             "1", '"layoutAlignment" "AlignCenter"', *fonts(FONT_NORMAL),
             f"0  {x1} {y1} {x2} {y2}",
             str(len(items)),
@@ -238,7 +253,7 @@ class Panel:
             " E E E",
         ])
 
-    def checkbox(self, name, x1, y1, x2, y2, de, en):
+    def checkbox(self, name, x1, y1, x2, y2, de, en, tooltip=("", "")):
         # layout of chbPollGroupActive in panels/para/poll_groups.pnl
         sid, ser = self.next()
         x1, x2 = x1 + self.ox, x2 + self.ox
@@ -246,7 +261,7 @@ class Panel:
             f"20 {sid}", f'"{name}"', '""',
             f'1 {x1 + 2} {y1 + 2} E E E 1 E 1 E N "_3DText" E N "_3DFace" E E',
             " E E", f"{ser} 0 0 0 0 0", "E E E",
-            *tip(),
+            *tip(*tooltip),
             "1", '"layoutAlignment" "AlignCenter"', *fonts(FONT_NORMAL),
             f"0  {x1} {y1} {x2} {y2}",
             "1", "T ", "3", *lang(de, en), "",
@@ -255,7 +270,7 @@ class Panel:
             "E" + script("main(int button, bool state)\n{\n}"),
         ])
 
-    def spinbox(self, name, x1, y1, x2, y2, lo, hi):
+    def spinbox(self, name, x1, y1, x2, y2, lo, hi, tooltip=("", "")):
         # layout of stastu in panels/para/poll_groups.pnl
         sid, ser = self.next()
         x1, x2 = x1 + self.ox, x2 + self.ox
@@ -263,7 +278,7 @@ class Panel:
             f"21 {sid}", f'"{name}"', '""',
             f'1 {x1 - 2} {y1} E E E 1 E 1 E N "_WindowText" E N "_Window" E E',
             " E E", f"{ser} 0 0 0 0 0", "E E E",
-            *tip(),
+            *tip(*tooltip),
             "1", '"layoutAlignment" "AlignCenter"', *fonts(FONT_NORMAL),
             f"0  {x1} {y1} {x2} {y2}",
             "0", "", "E",
@@ -271,25 +286,30 @@ class Panel:
             f"N {lo} {hi} 1 {lo} 1 1",
         ])
 
-    def table(self, name, x1, y1, x2, y2, columns, clicked):
-        """columns: (key, width, de, en); clicked: main(int row, string column, string value).
-        Layout of tabClassFilter in panels/para/s7plus_displayclassfilter.pnl."""
+    def table(self, name, x1, y1, x2, y2, columns, clicked, selection_changed=None):
+        """columns: (key, width, de, en[, (tooltip de, tooltip en)]); clicked: main(int row, string column, string value);
+        selection_changed: main(), the SelectionChanged event (also raised by the arrow keys).
+        Layout of tabClassFilter in panels/para/s7plus_displayclassfilter.pnl; SelectionChanged is
+        the property "selectionChangedCB" (as BackendsTable in panels/para/archive/NGA/backendConfig.pnl)."""
         sid, ser = self.next()
         x1, x2 = x1 + self.ox, x2 + self.ox
+        props = ['"acceptDrops" ""', '"sizePolicy" "Expanding Expanding"', '"layoutAlignment" "AlignCenter"']
+        if selection_changed:
+            props.append('"selectionChangedCB" ' + script(selection_changed)[:-2])   # without the " 0"
         rec = [
             f"25 {sid}", f'"{name}"', '""',
             f'1 {x1} {y1} E E E 1 E 1 E N "_WindowText" E N "_Window" E E',
             " E E", f"{ser} 0 0 0 0 0", "E E E",
             *tip(),
-            "3", '"acceptDrops" ""', '"sizePolicy" "Expanding Expanding"', '"layoutAlignment" "AlignCenter"',
+            str(len(props)), *props,
             *fonts(FONT_NORMAL),
             f"0  {x1} {y1} {x2} {y2}",
             "E" + script(clicked),
         ]
         prefix = f" 1 0 1 {len(columns)} 1 "
-        for i, (key, width, de, en) in enumerate(columns):
+        for key, width, de, en, *col_tip in columns:
             # each column: its definition, header, tooltip; its width starts the next line
-            rec += [f'{prefix}"{key}" 10 1 0 "s" 3', *lang(de, en), "E", "3", *lang(""), ""]
+            rec += [f'{prefix}"{key}" 10 1 0 "s" 3', *lang(de, en), "E", "3", *lang(*(col_tip or [("",)])[0]), ""]
             prefix = f"{width} "
         rec += [prefix, '16 16 "" 1 3', *lang("#1"), "8 30", *fonts(FONT_NORMAL), "0 0 0 0 0 7", "1 0"]
         self.add(rec)
@@ -571,11 +591,20 @@ main()
     rsmqttPanelUpdateState();
 }"""
 
+# a click shows the broker (also the selected one again, e.g. after New);
+# SelectionChanged covers the arrow keys. Both read the selection itself.
 TABLE_CLICKED = """#uses "rsmqtt"
 
 main(int row, string column, string value)
 {
-  rsmqttPanelTableClicked(row);
+  rsmqttPanelTableSelectionChanged();
+}"""
+
+TABLE_SELECTION_CHANGED = """#uses "rsmqtt"
+
+main()
+{
+  rsmqttPanelTableSelectionChanged();
 }"""
 
 CLOSE_CLICKED = """#uses "rsmqtt"
@@ -596,142 +625,180 @@ def lib_click(call):
 
 
 def broker_panel():
-    TW = 560          # overview table on the left, the form right of it
-    W = TW + 700
+    # Layout as the stock driver panels (para/mqtt.pnl): titled group frames,
+    # labels left of their fields, hints in tooltips. The broker list on the
+    # left, the form of the selected broker in two columns of frames right of it.
+    W, H = 1250, 744
+    LW = 130                      # label column inside a frame
+    ROW, FH = 32, 26              # row pitch, field height
+    C1, C2 = (490, 860), (870, 1240)  # the two form columns
+
+    def rows(n):
+        """Height of a frame with n rows."""
+        return 28 + ROW * n
+
     p = Panel()
-    p.label("lblTitle", 20, 12, 400, "MQTT-Broker (rsmqtt)", bold=True)
 
-    p.ox = TW
-    # selection + actions
-    p.label("lblBrokerName", 20, 44, 200, "Broker (Name)", "Broker (name)")
+    def field_row(col, y, i, lname, de, en=None, tooltip=None):
+        """Label of row i in the frame at (col, y); returns (x1, y1, x2, y2) of its field."""
+        ry = y + 24 + ROW * i
+        if de:
+            p.label(lname, col[0] + 12, ry + 6, LW - 8, de, en, bold=False)
+        return col[0] + 12 + LW, ry, col[1] - 12, ry + FH
+
+    p.label("lblTitle", 12, 10, 400, "MQTT-Broker (rsmqtt)", font=FONT_TITLE, height=24)
+
+    # ------------------------------------------------------------ frames
+    # drawn first, so they lie below the fields
+    y1, y2, y3, y4 = 174, 370, 502, 634
+    p.frame("frBrokers", 10, 48, 470, 694, "Broker", "Brokers")
+    p.frame("frStatus", C1[0], 84, C2[1], 164, "Status", "Status")
+    p.frame("frConn", C1[0], y1, C1[1], y1 + rows(5), "Verbindung", "Connection")
+    p.frame("frTls", C2[0], y1, C2[1], y1 + rows(5), "TLS-Verschlüsselung", "TLS encryption")
+    p.frame("frAuth", C1[0], y2, C1[1], y2 + rows(3), "Anmeldung", "Login")
+    p.frame("frWill", C2[0], y2, C2[1], y2 + rows(3), "Letzter Wille", "Last will")
+    p.frame("frDefaults", C1[0], y3, C1[1], y3 + rows(3), "Vorgaben für Adressen", "Address defaults")
+    p.frame("frSpb", C2[0], y3, C2[1], y3 + rows(3), "Sparkplug B Host Application", "Sparkplug B host application")
+    p.frame("frAdvanced", C1[0], y4, C2[1], y4 + rows(1), "Erweitert", "Advanced")
+
+    # ------------------------------------------------------------ name, driver, active
+    p.label("lblBrokerName", C1[0] + 12, 54, LW - 8, "Name", bold=False)
     # editable: a new broker's name is typed here
-    p.combobox("cmbBroker", 18, 62, 230, 88, init="main()\n{\n  this.editable = TRUE;\n}", changed=SELECT_CHANGED)
-    # New only clears the form; re-setting the items would select the first
-    # broker again and Save would overwrite it.
-    p.button("cmdNew", 238, 61, 308, 89, "Neu", "New", lib_click("rsmqttPanelNew()"))
-    p.button("cmdCopy", 314, 61, 400, 89, "Kopieren", "Copy", lib_click("rsmqttPanelCopy()"),
-             tooltip=("Neuen Broker mit dieser Konfiguration anlegen", "New broker with this configuration"))
-    p.button("cmdDelete", 406, 61, 486, 89, "Löschen", "Delete", lib_click("rsmqttPanelDelete()"))
-    p.button("cmdReconnect", 492, 61, 622, 89, "Neu verbinden", "Reconnect", lib_click("rsmqttPanelReconnect()"))
+    p.combobox("cmbBroker", C1[0] + 12 + LW, 48, C1[1] - 12, 74,
+               init="main()\n{\n  this.editable = TRUE;\n}", changed=SELECT_CHANGED,
+               tooltip=("Broker auswählen oder Namen eines neuen Brokers eingeben",
+                        "Pick a broker or type the name of a new one"))
+    p.label("lblDrv", C2[0] + 12, 54, LW - 8, "Treiber", "Driver", bold=False)
+    p.spinbox("spinDriver", C2[0] + 12 + LW, 48, C2[0] + 12 + LW + 70, 74, 1, 255,
+              tooltip=("Nummer des Treibers WCCOArsmqtt, der den Broker bedient",
+                       "Number of the WCCOArsmqtt driver serving this broker"))
+    p.checkbox("chkActive", C2[0] + 12 + LW + 90, 48, C2[1] - 12, 74, "Aktiv", "Active",
+               tooltip=("Aus: keine Verbindung zum Broker", "Off: no connection to the broker"))
 
-    # live state
-    p.label("lblStateCap", 20, 102, 70, "Zustand:", "State:")
-    p.label("lblState", 92, 102, 590, "", bold=True)
-    p.label("lblError", 92, 120, 590, "", bold=False)
-    p.label("lblInfo", 92, 138, 590, "", bold=False)
+    # ------------------------------------------------------------ status
+    p.label("lblState", C1[0] + 12, 104, 600, "", bold=True)
+    p.label("lblInfo", C1[0] + 12, 122, 600, "", bold=False)
+    p.label("lblError", C1[0] + 12, 140, 600, "", bold=False, color="{200,0,0}")
+    p.button("cmdReconnect", C2[1] - 132, 102, C2[1] - 12, 130, "Neu verbinden", "Reconnect",
+             lib_click("rsmqttPanelReconnect()"),
+             tooltip=("Verbindung trennen und neu aufbauen", "Disconnect and connect again"))
 
-    # connection
-    y = 172
-    p.label("lblSecConn", 20, y, 300, "Verbindung", "Connection")
-    p.label("lblUri", 20, y + 22, 200, "Server-URI", "Server URI", bold=False)
-    p.label("lblDrv", 482, y + 22, 100, "Treibernummer", "Driver number", bold=False)
-    p.textfield("txtUri", 18, y + 40, 470, y + 66)
-    p.spinbox("spinDriver", 480, y + 40, 560, y + 66, 1, 255)
-    p.checkbox("chkActive", 576, y + 40, 690, y + 66, "Aktiv", "Active")
-
-    y += 76
-    p.label("lblUris", 20, y, 400, "Weitere Server-URIs (Failover, durch Leerzeichen getrennt)",
-            "More server URIs (fail-over, separated by spaces)", bold=False)
-    p.textfield("txtUris", 18, y + 18, 690, y + 44)
-
-    y += 54
-    p.label("lblClientId", 20, y, 200, "Client-ID (leer = automatisch)", "Client ID (empty = automatic)", bold=False)
-    p.label("lblVersion", 300, y, 120, "MQTT-Version", "MQTT version", bold=False)
-    p.label("lblKeepAlive", 440, y, 120, "Keep alive [s]", bold=False)
-    p.textfield("txtClientId", 18, y + 18, 290, y + 44, length=255)
-    p.combobox("cmbVersion", 298, y + 18, 430, y + 44, [
+    # ------------------------------------------------------------ connection
+    p.textfield("txtUri", *field_row(C1, y1, 0, "lblUri", "Adresse", "Address"),
+                tooltip=("z.B. tcp://host:1883, mqtts://host:8883, ws://host:9001/mqtt",
+                         "e.g. tcp://host:1883, mqtts://host:8883, ws://host:9001/mqtt"))
+    p.textfield("txtUris", *field_row(C1, y1, 1, "lblUris", "Ausweichadressen", "Fail-over"),
+                tooltip=("Weitere Adressen für Failover, durch Leerzeichen getrennt",
+                         "More addresses for fail-over, separated by spaces"))
+    x1, ry, _, _ = field_row(C1, y1, 2, "lblVersion", "MQTT-Version", "MQTT version")
+    p.combobox("cmbVersion", x1, ry, x1 + 120, ry + FH, [
         ("Standard (5)", "Default (5)"), ("3.1", "3.1"), ("3.1.1", "3.1.1"), ("5", "5"),
     ])
-    p.textfield("txtKeepAlive", 438, y + 18, 520, y + 44, length=10)
-    p.checkbox("chkClean", 536, y + 18, 690, y + 44, "Clean Session", "Clean session")
+    x1, ry, _, _ = field_row(C1, y1, 3, "lblKeepAlive", "Keep-Alive", "Keep alive")
+    p.textfield("txtKeepAlive", x1, ry, x1 + 60, ry + FH, length=10,
+                tooltip=("In Sekunden", "In seconds"))
+    p.label("lblKeepAliveUnit", x1 + 66, ry + 6, 20, "s", bold=False)
+    x1, ry, x2, _ = field_row(C1, y1, 4, "", "")
+    p.checkbox("chkClean", x1 - 2, ry, x2, ry + FH, "Clean Session", "Clean session",
+               tooltip=("Jede Verbindung beginnt eine neue Sitzung (MQTT 5: Clean Start)",
+                        "Every connection starts a new session (MQTT 5: clean start)"))
 
-    y += 54
-    p.label("lblUser", 20, y, 200, "Benutzer", "User name", bold=False)
-    p.label("lblPassword", 300, y, 200, "Passwort", "Password", bold=False)
-    p.textfield("txtUser", 18, y + 18, 290, y + 44, length=255)
-    p.textfield("txtPassword", 298, y + 18, 520, y + 44, length=255, password=True)
-
-    # TLS
-    y += 60
-    p.label("lblSecTls", 20, y, 400, "TLS (für mqtts://, ssl://, wss://)", "TLS (for mqtts://, ssl://, wss://)")
-    p.label("lblTrust", 20, y + 22, 200, "CA-Zertifikate (PEM)", "CA certificates (PEM)", bold=False)
-    p.label("lblKeyStore", 240, y + 22, 200, "Client-Zertifikat (PEM)", "Client certificate (PEM)", bold=False)
-    p.label("lblKey", 460, y + 22, 200, "Privater Schlüssel (PEM)", "Private key (PEM)", bold=False)
-    p.textfield("txtTrust", 18, y + 40, 230, y + 66)
-    p.textfield("txtKeyStore", 238, y + 40, 450, y + 66)
-    p.textfield("txtKey", 458, y + 40, 690, y + 66)
-    p.checkbox("chkVerify", 18, y + 72, 290, y + 96, "Hostname im Zertifikat prüfen", "Verify host name in certificate")
+    # ------------------------------------------------------------ TLS
+    tls = ("Nur für mqtts://, ssl://, wss://", "Only for mqtts://, ssl://, wss://")
+    p.textfield("txtTrust", *field_row(C2, y1, 0, "lblTrust", "CA-Zertifikate", "CA certificates"),
+                tooltip=("PEM-Datei; leer: Zertifikatsspeicher des Systems. " + tls[0],
+                         "PEM file; empty: the system's certificate store. " + tls[1]))
+    p.textfield("txtKeyStore", *field_row(C2, y1, 1, "lblKeyStore", "Client-Zertifikat", "Client certificate"),
+                tooltip=("PEM-Datei, für die Anmeldung per Zertifikat (mTLS)",
+                         "PEM file, for login with a certificate (mTLS)"))
+    p.textfield("txtKey", *field_row(C2, y1, 2, "lblKey", "Privater Schlüssel", "Private key"),
+                tooltip=("PEM-Datei des Client-Zertifikats", "PEM file of the client certificate"))
     # an encrypted key (ENCRYPTED PRIVATE KEY); stored as ssl.privateKeyPassword in Config.Options
-    p.label("lblKeyPassword", 300, y + 76, 150, "Passwort des Schlüssels", "Key password", bold=False)
-    p.textfield("txtKeyPassword", 458, y + 72, 690, y + 98, length=255, password=True)
+    p.textfield("txtKeyPassword", *field_row(C2, y1, 3, "lblKeyPassword", "Schlüssel-Passwort", "Key password"),
+                length=255, password=True,
+                tooltip=("Nur für einen verschlüsselten Schlüssel", "Only for an encrypted key"))
+    x1, ry, x2, _ = field_row(C2, y1, 4, "", "")
+    p.checkbox("chkVerify", x1 - 2, ry, x2, ry + FH, "Hostnamen prüfen", "Verify host name",
+               tooltip=("Das Zertifikat muss auf den Hostnamen der Adresse lauten",
+                        "The certificate must name the host of the address"))
 
-    # last will
-    y += 108
-    p.label("lblSecWill", 20, y, 400, "Letzter Wille (Last Will)", "Last will")
-    p.label("lblWillTopic", 20, y + 22, 200, "Topic", bold=False)
-    p.label("lblWillPayload", 300, y + 22, 200, "Payload", bold=False)
-    p.label("lblWillQos", 520, y + 22, 60, "QoS", bold=False)
-    p.textfield("txtWillTopic", 18, y + 40, 290, y + 66)
-    p.textfield("txtWillPayload", 298, y + 40, 510, y + 66)
-    p.combobox("cmbWillQos", 518, y + 40, 580, y + 66, [("0", "0"), ("1", "1"), ("2", "2")])
-    p.checkbox("chkWillRetain", 590, y + 40, 690, y + 66, "Retain", "Retain")
+    # ------------------------------------------------------------ login
+    p.textfield("txtClientId", *field_row(C1, y2, 0, "lblClientId", "Client-ID", "Client ID"), length=255,
+                tooltip=("Leer: wird automatisch vergeben", "Empty: assigned automatically"))
+    p.textfield("txtUser", *field_row(C1, y2, 1, "lblUser", "Benutzer", "User name"), length=255)
+    p.textfield("txtPassword", *field_row(C1, y2, 2, "lblPassword", "Passwort", "Password"),
+                length=255, password=True)
 
-    # address defaults
-    y += 80
-    p.label("lblSecDefaults", 20, y, 400, "Vorgaben für Adressen", "Defaults for addresses")
-    p.label("lblSubQos", 20, y + 22, 130, "Subscribe-QoS", "Subscribe QoS", bold=False)
-    p.label("lblPubQos", 160, y + 22, 130, "Publish-QoS", "Publish QoS", bold=False)
-    p.combobox("cmbSubQos", 18, y + 40, 150, y + 66, [("0", "0"), ("1", "1"), ("2", "2")])
-    p.combobox("cmbPubQos", 158, y + 40, 290, y + 66, [("0", "0"), ("1", "1"), ("2", "2")])
-    p.checkbox("chkPubRetain", 300, y + 40, 500, y + 66, "Publish mit Retain", "Publish retained")
+    # ------------------------------------------------------------ last will
+    p.textfield("txtWillTopic", *field_row(C2, y2, 0, "lblWillTopic", "Topic"),
+                tooltip=("Leer: kein letzter Wille", "Empty: no last will"))
+    p.textfield("txtWillPayload", *field_row(C2, y2, 1, "lblWillPayload", "Nutzdaten", "Payload"))
+    x1, ry, x2, _ = field_row(C2, y2, 2, "lblWillQos", "QoS")
+    p.combobox("cmbWillQos", x1, ry, x1 + 60, ry + FH, [("0", "0"), ("1", "1"), ("2", "2")])
+    p.checkbox("chkWillRetain", x1 + 80, ry, x2, ry + FH, "Retain", "Retain")
 
-    # Sparkplug B host application (the options sparkplug.hostId / redu.sparkplug.hostId)
-    y += 80
-    p.label("lblSecSpb", 20, y, 600, "Sparkplug B: primäre Host Application (leer = keine)",
-            "Sparkplug B: primary host application (empty = none)")
-    p.label("lblSpbHost", 20, y + 22, 260, "Host-ID", "Host ID", bold=False)
-    p.label("lblSpbHost2", 300, y + 22, 300, "Host-ID des 2. redundanten Hosts", "Host ID of the 2nd redundant host",
-            bold=False)
-    p.textfield("txtSpbHost", 18, y + 40, 290, y + 66, length=255)
-    p.textfield("txtSpbHost2", 298, y + 40, 570, y + 66, length=255)
-    p.label("lblSpbState", 20, y + 72, 660, "", bold=False)
+    # ------------------------------------------------------------ address defaults
+    dflt = ("Für Adressen mit der Einstellung Standard", "For addresses set to Default")
+    x1, ry, _, _ = field_row(C1, y3, 0, "lblSubQos", "Subscribe-QoS", "Subscribe QoS")
+    p.combobox("cmbSubQos", x1, ry, x1 + 60, ry + FH, [("0", "0"), ("1", "1"), ("2", "2")], tooltip=dflt)
+    x1, ry, _, _ = field_row(C1, y3, 1, "lblPubQos", "Publish-QoS", "Publish QoS")
+    p.combobox("cmbPubQos", x1, ry, x1 + 60, ry + FH, [("0", "0"), ("1", "1"), ("2", "2")], tooltip=dflt)
+    x1, ry, x2, _ = field_row(C1, y3, 2, "", "")
+    p.checkbox("chkPubRetain", x1 - 2, ry, x2, ry + FH, "Publish mit Retain", "Publish retained", tooltip=dflt)
 
-    y += 98
-    p.label("lblOptions", 20, y, 660,
-            "Weitere rsmqtt-Optionen (name=wert; ...), z.B. sessionExpiryInterval=3600; ssl.alpn=mqtt",
-            "More rsmqtt options (name=value; ...), e.g. sessionExpiryInterval=3600; ssl.alpn=mqtt", bold=False)
-    p.textfield("txtOptions", 18, y + 18, 470, y + 44)
+    # ------------------------------------------------------------ Sparkplug B
+    # (the options sparkplug.hostId / redu.sparkplug.hostId)
+    p.textfield("txtSpbHost", *field_row(C2, y3, 0, "lblSpbHost", "Host-ID", "Host ID"), length=255,
+                tooltip=("Leer: keine primäre Host Application; Sparkplug-Adressen lesen und schreiben trotzdem",
+                         "Empty: no primary host application; Sparkplug addresses read and write all the same"))
+    p.textfield("txtSpbHost2", *field_row(C2, y3, 1, "lblSpbHost2", "Host-ID Host 2", "Host ID host 2"),
+                length=255,
+                tooltip=("Host-ID des zweiten Servers eines redundanten Systems",
+                         "Host ID of the second server of a redundant system"))
+    _, ry, _, _ = field_row(C2, y3, 2, "", "")
+    p.label("lblSpbState", C2[0] + 12, ry + 6, C2[1] - C2[0] - 24, "", bold=False)
+
+    # ------------------------------------------------------------ advanced
+    x1, ry, x2, _ = field_row((C1[0], C2[1]), y4, 0, "lblOptions", "Optionen", "Options")
+    p.textfield("txtOptions", x1, ry, C2[0] + 12 + LW - 8, ry + FH,
+                tooltip=("Weitere rsmqtt-Optionen als name=wert, durch ; getrennt",
+                         "More rsmqtt options as name=value, separated by ;"))
     # picking an option adds it with an example value to txtOptions
-    p.combobox("cmbAddOption", 478, y + 18, 690, y + 44,
-               [("(Option hinzufügen ...)", "(add an option ...)")] + [(o, o) for o in PANEL_OPTIONS],
-               changed=lib_click("rsmqttPanelAddOption()"))
+    p.combobox("cmbAddOption", C2[0] + 12 + LW, ry, x2, ry + FH,
+               [("Option hinzufügen ...", "Add an option ...")] + [(o, o) for o in PANEL_OPTIONS],
+               changed=lib_click("rsmqttPanelAddOption()"),
+               tooltip=("Fügt die Option mit einem Beispielwert hinzu", "Adds the option with an example value"))
 
-    y += 56
-    p.label("lblMessage", 20, y, 660, "", bold=True)
+    # ------------------------------------------------------------ broker list
+    p.table("tabBrokers", 20, 70, 460, 650, [
+        ("broker", 100, "Name", "Name"),
+        ("drv", 50, "Treiber", "Driver"),
+        ("state", 100, "Zustand", "State"),
+        ("io", 70, "Ein / Aus", "In / out",
+         ("Empfangene / gesendete Nachrichten", "Messages received / sent")),
+        ("error", 200, "Letzter Fehler", "Last error"),
+    ], TABLE_CLICKED, TABLE_SELECTION_CHANGED)
+    # New only clears the form; re-setting the items would select the first
+    # broker again and Save would overwrite it.
+    p.button("cmdNew", 20, 658, 110, 686, "Neu", "New", lib_click("rsmqttPanelNew()"),
+             tooltip=("Neuen Broker anlegen", "Create a new broker"))
+    p.button("cmdCopy", 116, 658, 206, 686, "Kopieren", "Copy", lib_click("rsmqttPanelCopy()"),
+             tooltip=("Neuen Broker mit dieser Konfiguration anlegen", "New broker with this configuration"))
+    p.button("cmdDelete", 212, 658, 302, 686, "Löschen", "Delete", lib_click("rsmqttPanelDelete()"),
+             tooltip=("Ausgewählten Broker löschen", "Delete the selected broker"))
 
-    y += 26
-    p.button("cmdSave", 470, y, 580, y + 30, "Speichern", "Save", lib_click("rsmqttPanelSave()"))
-    p.button("cmdClose", 586, y, 690, y + 30, "Schließen", "Close", CLOSE_CLICKED)
+    # ------------------------------------------------------------ message, buttons
+    p.label("lblMessage", 12, 712, 1000, "", bold=True)
+    p.button("cmdSave", 1030, 704, 1130, 732, "Speichern", "Save", lib_click("rsmqttPanelSave()"))
+    p.button("cmdClose", 1140, 704, 1240, 732, "Schließen", "Close", CLOSE_CLICKED)
 
     # panel state, hidden by rsmqttPanelInit: the broker shown, the form as
     # last shown or saved (unsaved changes), the broker a copy was made from
-    p.label("lblShown", 20, y + 4, 100, "", bold=False)
-    p.label("lblSnapshot", 20, y + 4, 100, "", bold=False)
-    p.label("lblCopyFrom", 20, y + 4, 100, "", bold=False)
+    p.label("lblShown", 20, 712, 100, "", bold=False)
+    p.label("lblSnapshot", 20, 712, 100, "", bold=False)
+    p.label("lblCopyFrom", 20, 712, 100, "", bold=False)
 
-    # overview of all brokers: updated every second, a click shows the broker
-    p.ox = 0
-    p.label("lblOverview", 20, 44, 400, "Alle Broker", "All brokers")
-    p.table("tabBrokers", 18, 62, TW - 10, y + 30, [
-        ("broker", 110, "Broker", "Broker"),
-        ("drv", 50, "Treiber", "Driver"),
-        ("state", 130, "Zustand", "State"),
-        ("io", 90, "Ein / Aus", "In / out"),
-        ("error", 150, "Letzter Fehler", "Last error"),
-    ], TABLE_CLICKED)
-
-    height = y + 44
-    lines = header("rsmqtt_brokers", W, height, ["$broker"], BROKERS_PANEL_INIT)
+    lines = header("rsmqtt_brokers", W, H, ["$broker"], BROKERS_PANEL_INIT)
     lines += p.records
     lines += ["0"]   # end of layer 0
     lines += layers_and_end()

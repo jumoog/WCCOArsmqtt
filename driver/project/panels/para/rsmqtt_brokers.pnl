@@ -3,7 +3,7 @@ V 14
 LANG:10000 14 rsmqtt_brokers
 LANG:10001 14 rsmqtt_brokers
 LANG:10027 14 rsmqtt_brokers
-PANEL,-1 -1 1260 908 N "_3DFace" 1
+PANEL,-1 -1 1250 744 N "_3DFace" 1
 "$broker"
 "#uses \"rsmqtt\"
 
@@ -31,7 +31,7 @@ LANG:10000 6 Layer1
 2 101
 "lblTitle"
 ""
-1 20 12 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 12 10 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 101 0 0 0 0 0
 E E E
@@ -46,22 +46,256 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 20 12 420 26
-0 0 0 "0s" 0 0 0 192 0 0  20 12 1
+E E 0 1 1 0 1 E U  1 E 12 10 412 34
+0 0 0 "0s" 0 0 0 192 0 0  12 10 1
+3
+LANG:10000 39 arial,-1,18,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 arial,-1,18,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 arial,-1,18,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 20 MQTT-Broker (rsmqtt)
+LANG:10001 20 MQTT-Broker (rsmqtt)
+LANG:10027 20 MQTT-Broker (rsmqtt)
+30 102
+"frBrokers"
+""
+1 10 694 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+102 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 10 48 470 694
 3
 LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 20 MQTT-Broker (rsmqtt)
-LANG:10001 20 MQTT-Broker (rsmqtt)
-LANG:10027 20 MQTT-Broker (rsmqtt)
-2 102
+LANG:10000 6 Broker
+LANG:10001 7 Brokers
+LANG:10027 7 Brokers
+30 103
+"frStatus"
+""
+1 490 164 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+103 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 490 84 1240 164
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 6 Status
+LANG:10001 6 Status
+LANG:10027 6 Status
+30 104
+"frConn"
+""
+1 490 362 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+104 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 490 174 860 362
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 10 Verbindung
+LANG:10001 10 Connection
+LANG:10027 10 Connection
+30 105
+"frTls"
+""
+1 870 362 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+105 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 870 174 1240 362
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 20 TLS-Verschlüsselung
+LANG:10001 14 TLS encryption
+LANG:10027 14 TLS encryption
+30 106
+"frAuth"
+""
+1 490 494 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+106 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 490 370 860 494
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 9 Anmeldung
+LANG:10001 5 Login
+LANG:10027 5 Login
+30 107
+"frWill"
+""
+1 870 494 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+107 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 870 370 1240 494
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 13 Letzter Wille
+LANG:10001 9 Last will
+LANG:10027 9 Last will
+30 108
+"frDefaults"
+""
+1 490 626 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+108 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 490 502 860 626
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 22 Vorgaben für Adressen
+LANG:10001 16 Address defaults
+LANG:10027 16 Address defaults
+30 109
+"frSpb"
+""
+1 870 626 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+109 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 870 502 1240 626
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 28 Sparkplug B Host Application
+LANG:10001 28 Sparkplug B host application
+LANG:10027 28 Sparkplug B host application
+30 110
+"frAdvanced"
+""
+1 490 694 E E E 1 E 1 E N "_3DText" E N "_Transparent" E E
+ E E
+110 0 0 0 0 0
+E E E
+1
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+3
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  0 E 490 634 1240 694
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 9 Erweitert
+LANG:10001 8 Advanced
+LANG:10027 8 Advanced
+2 111
 "lblBrokerName"
 ""
-1 580 44 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 54 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
-102 0 0 0 0 0
+111 0 0 0 0 0
 E E E
 0
 3
@@ -74,28 +308,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 44 780 58
-0 0 0 "0s" 0 0 0 192 0 0  580 44 1
+E E 0 1 1 0 1 E U  1 E 502 54 624 68
+0 0 0 "0s" 0 0 0 192 0 0  502 54 1
 3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 13 Broker (Name)
-LANG:10001 13 Broker (name)
-LANG:10027 13 Broker (name)
-22 103
+LANG:10000 4 Name
+LANG:10001 4 Name
+LANG:10027 4 Name
+22 112
 "cmbBroker"
 ""
-1 576 62 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 630 48 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
-103 0 0 0 0 0
+112 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 57 Broker auswählen oder Namen eines neuen Brokers eingeben
+LANG:10001 43 Pick a broker or type the name of a new one
+LANG:10027 43 Pick a broker or type the name of a new one
 
 1
 "layoutAlignment" "AlignCenter"
@@ -103,7 +337,7 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 62 790 88
+0  632 48 848 74
 0
 
 "main()
@@ -124,282 +358,10 @@ main()
 
 E
  0 0
-13 104
-"cmdNew"
-""
-1 805 73 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
- E E
-104 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  798 61 868 89
-
-T 
-3
-LANG:10000 3 Neu
-LANG:10001 3 New
-LANG:10027 3 New
-"#uses \"rsmqtt\"
-
-main()
-{
-  rsmqttPanelNew();
-}" 0
- E E E
-13 105
-"cmdCopy"
-""
-1 881 73 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
- E E
-105 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 45 Neuen Broker mit dieser Konfiguration anlegen
-LANG:10001 34 New broker with this configuration
-LANG:10027 34 New broker with this configuration
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  874 61 960 89
-
-T 
-3
-LANG:10000 8 Kopieren
-LANG:10001 4 Copy
-LANG:10027 4 Copy
-"#uses \"rsmqtt\"
-
-main()
-{
-  rsmqttPanelCopy();
-}" 0
- E E E
-13 106
-"cmdDelete"
-""
-1 973 73 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
- E E
-106 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  966 61 1046 89
-
-T 
-3
-LANG:10000 8 Löschen
-LANG:10001 6 Delete
-LANG:10027 6 Delete
-"#uses \"rsmqtt\"
-
-main()
-{
-  rsmqttPanelDelete();
-}" 0
- E E E
-13 107
-"cmdReconnect"
-""
-1 1059 73 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
- E E
-107 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1052 61 1182 89
-
-T 
-3
-LANG:10000 13 Neu verbinden
-LANG:10001 9 Reconnect
-LANG:10027 9 Reconnect
-"#uses \"rsmqtt\"
-
-main()
-{
-  rsmqttPanelReconnect();
-}" 0
- E E E
-2 108
-"lblStateCap"
-""
-1 580 102 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-108 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 102 650 116
-0 0 0 "0s" 0 0 0 192 0 0  580 102 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 8 Zustand:
-LANG:10001 6 State:
-LANG:10027 6 State:
-2 109
-"lblState"
-""
-1 652 102 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-109 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 652 102 1242 116
-0 0 0 "0s" 0 0 0 192 0 0  652 102 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-2 110
-"lblError"
-""
-1 652 120 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-110 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 652 120 1242 134
-0 0 0 "0s" 0 0 0 192 0 0  652 120 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-2 111
-"lblInfo"
-""
-1 652 138 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-111 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 652 138 1242 152
-0 0 0 "0s" 0 0 0 192 0 0  652 138 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-2 112
-"lblSecConn"
-""
-1 580 172 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-112 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 172 880 186
-0 0 0 "0s" 0 0 0 192 0 0  580 172 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 10 Verbindung
-LANG:10001 10 Connection
-LANG:10027 10 Connection
 2 113
-"lblUri"
+"lblDrv"
 ""
-1 580 194 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 882 54 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 113 0 0 0 0 0
 E E E
@@ -414,56 +376,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 194 780 208
-0 0 0 "0s" 0 0 0 192 0 0  580 194 1
+E E 0 1 1 0 1 E U  1 E 882 54 1004 68
+0 0 0 "0s" 0 0 0 192 0 0  882 54 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 10 Server-URI
-LANG:10001 10 Server URI
-LANG:10027 10 Server URI
-2 114
-"lblDrv"
+LANG:10000 7 Treiber
+LANG:10001 6 Driver
+LANG:10027 6 Driver
+21 114
+"spinDriver"
 ""
-1 1042 194 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 1010 48 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 114 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 1042 194 1142 208
-0 0 0 "0s" 0 0 0 192 0 0  1042 194 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 13 Treibernummer
-LANG:10001 13 Driver number
-LANG:10027 13 Driver number
-14 115
-"txtUri"
-""
-1 576 212 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
- E E
-115 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 55 Nummer des Treibers WCCOArsmqtt, der den Broker bedient
+LANG:10001 52 Number of the WCCOArsmqtt driver serving this broker
+LANG:10027 52 Number of the WCCOArsmqtt driver serving this broker
 
 1
 "layoutAlignment" "AlignCenter"
@@ -471,28 +405,7 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 212 1030 238
-3 "1000s" 1000 0 0 0 0 -1  E E E
-21 116
-"spinDriver"
-""
-1 1038 212 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
- E E
-116 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1040 212 1120 238
+0  1012 48 1082 74
 0
 
 E
@@ -503,18 +416,18 @@ E
 E
 
 N 1 255 1 1 1 1
-20 117
+20 115
 "chkActive"
 ""
-1 1138 214 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 1104 50 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
-117 0 0 0 0 0
+115 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 32 Aus: keine Verbindung zum Broker
+LANG:10001 32 Off: no connection to the broker
+LANG:10027 32 Off: no connection to the broker
 
 1
 "layoutAlignment" "AlignCenter"
@@ -522,7 +435,7 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1136 212 1250 238
+0  1102 48 1228 74
 1
 T 
 3
@@ -542,10 +455,66 @@ E E
 E"main(int button, bool state)
 {
 }" 0
-2 118
-"lblUris"
+2 116
+"lblState"
 ""
-1 580 248 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 104 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+116 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 502 104 1102 118
+0 0 0 "0s" 0 0 0 192 0 0  502 104 1
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+2 117
+"lblInfo"
+""
+1 502 122 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+117 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 502 122 1102 136
+0 0 0 "0s" 0 0 0 192 0 0  502 122 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+2 118
+"lblError"
+""
+1 502 140 E E E 1 E 1 E N {200,0,0} E N "_3DFace" E E
  E E
 118 0 0 0 0 0
 E E E
@@ -560,28 +529,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 248 980 262
-0 0 0 "0s" 0 0 0 192 0 0  580 248 1
+E E 0 1 1 0 1 E U  1 E 502 140 1102 154
+0 0 0 "0s" 0 0 0 192 0 0  502 140 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 58 Weitere Server-URIs (Failover, durch Leerzeichen getrennt)
-LANG:10001 49 More server URIs (fail-over, separated by spaces)
-LANG:10027 49 More server URIs (fail-over, separated by spaces)
-14 119
-"txtUris"
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+13 119
+"cmdReconnect"
 ""
-1 576 266 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 1115 114 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
  E E
 119 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 35 Verbindung trennen und neu aufbauen
+LANG:10001 28 Disconnect and connect again
+LANG:10027 28 Disconnect and connect again
 
 1
 "layoutAlignment" "AlignCenter"
@@ -589,12 +558,24 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 266 1250 292
-3 "1000s" 1000 0 0 0 0 -1  E E E
+0  1108 102 1228 130
+
+T 
+3
+LANG:10000 13 Neu verbinden
+LANG:10001 9 Reconnect
+LANG:10027 9 Reconnect
+"#uses \"rsmqtt\"
+
+main()
+{
+  rsmqttPanelReconnect();
+}" 0
+ E E E
 2 120
-"lblClientId"
+"lblUri"
 ""
-1 580 302 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 204 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 120 0 0 0 0 0
 E E E
@@ -609,48 +590,41 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 302 780 316
-0 0 0 "0s" 0 0 0 192 0 0  580 302 1
+E E 0 1 1 0 1 E U  1 E 502 204 624 218
+0 0 0 "0s" 0 0 0 192 0 0  502 204 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 30 Client-ID (leer = automatisch)
-LANG:10001 29 Client ID (empty = automatic)
-LANG:10027 29 Client ID (empty = automatic)
-2 121
-"lblVersion"
+LANG:10000 7 Adresse
+LANG:10001 7 Address
+LANG:10027 7 Address
+14 121
+"txtUri"
 ""
-1 860 302 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 630 198 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 121 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 60 z.B. tcp://host:1883, mqtts://host:8883, ws://host:9001/mqtt
+LANG:10001 60 e.g. tcp://host:1883, mqtts://host:8883, ws://host:9001/mqtt
+LANG:10027 60 e.g. tcp://host:1883, mqtts://host:8883, ws://host:9001/mqtt
 
-4
-"sizePolicy" "Fixed Fixed"
+1
 "layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 860 302 980 316
-0 0 0 "0s" 0 0 0 192 0 0  860 302 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 12 MQTT-Version
-LANG:10001 12 MQTT version
-LANG:10027 12 MQTT version
+0  632 198 848 224
+3 "1000s" 1000 0 0 0 0 -1  E E E
 2 122
-"lblKeepAlive"
+"lblUris"
 ""
-1 1000 302 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 236 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 122 0 0 0 0 0
 E E E
@@ -665,28 +639,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 1000 302 1120 316
-0 0 0 "0s" 0 0 0 192 0 0  1000 302 1
+E E 0 1 1 0 1 E U  1 E 502 236 624 250
+0 0 0 "0s" 0 0 0 192 0 0  502 236 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 14 Keep alive [s]
-LANG:10001 14 Keep alive [s]
-LANG:10027 14 Keep alive [s]
+LANG:10000 16 Ausweichadressen
+LANG:10001 9 Fail-over
+LANG:10027 9 Fail-over
 14 123
-"txtClientId"
+"txtUris"
 ""
-1 576 320 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 630 230 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 123 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 58 Weitere Adressen für Failover, durch Leerzeichen getrennt
+LANG:10001 49 More addresses for fail-over, separated by spaces
+LANG:10027 49 More addresses for fail-over, separated by spaces
 
 1
 "layoutAlignment" "AlignCenter"
@@ -694,12 +668,12 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 320 850 346
-3 "255s" 255 0 0 0 0 -1  E E E
-22 124
-"cmbVersion"
+0  632 230 848 256
+3 "1000s" 1000 0 0 0 0 -1  E E E
+2 124
+"lblVersion"
 ""
-1 856 320 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 502 268 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 124 0 0 0 0 0
 E E E
@@ -709,13 +683,41 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 502 268 624 282
+0 0 0 "0s" 0 0 0 192 0 0  502 268 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 12 MQTT-Version
+LANG:10001 12 MQTT version
+LANG:10027 12 MQTT version
+22 125
+"cmbVersion"
+""
+1 630 262 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+125 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
 1
 "layoutAlignment" "AlignCenter"
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  858 320 990 346
+0  632 262 752 288
 4
 3
 LANG:10000 12 Standard (5)
@@ -746,31 +748,10 @@ E
 E
 E
  0 0
-14 125
-"txtKeepAlive"
+2 126
+"lblKeepAlive"
 ""
-1 996 320 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
- E E
-125 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  998 320 1080 346
-3 "10s" 10 0 0 0 0 -1  E E E
-20 126
-"chkClean"
-""
-1 1098 322 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 300 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 126 0 0 0 0 0
 E E E
@@ -780,13 +761,90 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 502 300 624 314
+0 0 0 "0s" 0 0 0 192 0 0  502 300 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 10 Keep-Alive
+LANG:10001 10 Keep alive
+LANG:10027 10 Keep alive
+14 127
+"txtKeepAlive"
+""
+1 630 294 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+127 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 11 In Sekunden
+LANG:10001 10 In seconds
+LANG:10027 10 In seconds
+
 1
 "layoutAlignment" "AlignCenter"
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1096 320 1250 346
+0  632 294 692 320
+3 "10s" 10 0 0 0 0 -1  E E E
+2 128
+"lblKeepAliveUnit"
+""
+1 698 300 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+128 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 698 300 718 314
+0 0 0 "0s" 0 0 0 192 0 0  698 300 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 1 s
+LANG:10001 1 s
+LANG:10027 1 s
+20 129
+"chkClean"
+""
+1 632 328 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+129 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 63 Jede Verbindung beginnt eine neue Sitzung (MQTT 5: Clean Start)
+LANG:10001 59 Every connection starts a new session (MQTT 5: clean start)
+LANG:10027 59 Every connection starts a new session (MQTT 5: clean start)
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  630 326 848 352
 1
 T 
 3
@@ -806,87 +864,10 @@ E E
 E"main(int button, bool state)
 {
 }" 0
-2 127
-"lblUser"
+2 130
+"lblTrust"
 ""
-1 580 356 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-127 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 356 780 370
-0 0 0 "0s" 0 0 0 192 0 0  580 356 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 8 Benutzer
-LANG:10001 9 User name
-LANG:10027 9 User name
-2 128
-"lblPassword"
-""
-1 860 356 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-128 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 860 356 1060 370
-0 0 0 "0s" 0 0 0 192 0 0  860 356 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 8 Passwort
-LANG:10001 8 Password
-LANG:10027 8 Password
-14 129
-"txtUser"
-""
-1 576 374 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
- E E
-129 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 374 850 400
-3 "255s" 255 0 0 0 0 -1  E E E
-14 130
-"txtPassword"
-""
-1 856 374 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 882 204 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 130 0 0 0 0 0
 E E E
@@ -896,46 +877,46 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 882 204 1004 218
+0 0 0 "0s" 0 0 0 192 0 0  882 204 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 14 CA-Zertifikate
+LANG:10001 15 CA certificates
+LANG:10027 15 CA certificates
+14 131
+"txtTrust"
+""
+1 1010 198 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+131 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 83 PEM-Datei; leer: Zertifikatsspeicher des Systems. Nur für mqtts://, ssl://, wss://
+LANG:10001 82 PEM file; empty: the system's certificate store. Only for mqtts://, ssl://, wss://
+LANG:10027 82 PEM file; empty: the system's certificate store. Only for mqtts://, ssl://, wss://
+
 1
 "layoutAlignment" "AlignCenter"
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  858 374 1080 400
-3 "255S" 255 0 0 0 0 -1  E E E
-2 131
-"lblSecTls"
-""
-1 580 416 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-131 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 416 980 430
-0 0 0 "0s" 0 0 0 192 0 0  580 416 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 35 TLS (für mqtts://, ssl://, wss://)
-LANG:10001 34 TLS (for mqtts://, ssl://, wss://)
-LANG:10027 34 TLS (for mqtts://, ssl://, wss://)
+0  1012 198 1228 224
+3 "1000s" 1000 0 0 0 0 -1  E E E
 2 132
-"lblTrust"
+"lblKeyStore"
 ""
-1 580 438 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 882 236 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 132 0 0 0 0 0
 E E E
@@ -950,48 +931,41 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 438 780 452
-0 0 0 "0s" 0 0 0 192 0 0  580 438 1
+E E 0 1 1 0 1 E U  1 E 882 236 1004 250
+0 0 0 "0s" 0 0 0 192 0 0  882 236 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 20 CA-Zertifikate (PEM)
-LANG:10001 21 CA certificates (PEM)
-LANG:10027 21 CA certificates (PEM)
-2 133
-"lblKeyStore"
+LANG:10000 17 Client-Zertifikat
+LANG:10001 18 Client certificate
+LANG:10027 18 Client certificate
+14 133
+"txtKeyStore"
 ""
-1 800 438 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 1010 230 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 133 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 51 PEM-Datei, für die Anmeldung per Zertifikat (mTLS)
+LANG:10001 45 PEM file, for login with a certificate (mTLS)
+LANG:10027 45 PEM file, for login with a certificate (mTLS)
 
-4
-"sizePolicy" "Fixed Fixed"
+1
 "layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 800 438 1000 452
-0 0 0 "0s" 0 0 0 192 0 0  800 438 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 23 Client-Zertifikat (PEM)
-LANG:10001 24 Client certificate (PEM)
-LANG:10027 24 Client certificate (PEM)
+0  1012 230 1228 256
+3 "1000s" 1000 0 0 0 0 -1  E E E
 2 134
 "lblKey"
 ""
-1 1020 438 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 882 268 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 134 0 0 0 0 0
 E E E
@@ -1006,28 +980,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 1020 438 1220 452
-0 0 0 "0s" 0 0 0 192 0 0  1020 438 1
+E E 0 1 1 0 1 E U  1 E 882 268 1004 282
+0 0 0 "0s" 0 0 0 192 0 0  882 268 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 25 Privater Schlüssel (PEM)
-LANG:10001 17 Private key (PEM)
-LANG:10027 17 Private key (PEM)
+LANG:10000 19 Privater Schlüssel
+LANG:10001 11 Private key
+LANG:10027 11 Private key
 14 135
-"txtTrust"
+"txtKey"
 ""
-1 576 456 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 1010 262 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 135 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 32 PEM-Datei des Client-Zertifikats
+LANG:10001 34 PEM file of the client certificate
+LANG:10027 34 PEM file of the client certificate
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1035,12 +1009,12 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 456 790 482
+0  1012 262 1228 288
 3 "1000s" 1000 0 0 0 0 -1  E E E
-14 136
-"txtKeyStore"
+2 136
+"lblKeyPassword"
 ""
-1 796 456 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 882 300 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 136 0 0 0 0 0
 E E E
@@ -1050,26 +1024,33 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
-1
+4
+"sizePolicy" "Fixed Fixed"
 "layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 882 300 1004 314
+0 0 0 "0s" 0 0 0 192 0 0  882 300 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  798 456 1010 482
-3 "1000s" 1000 0 0 0 0 -1  E E E
+0 3
+LANG:10000 19 Schlüssel-Passwort
+LANG:10001 12 Key password
+LANG:10027 12 Key password
 14 137
-"txtKey"
+"txtKeyPassword"
 ""
-1 1016 456 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 1010 294 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 137 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 42 Nur für einen verschlüsselten Schlüssel
+LANG:10001 25 Only for an encrypted key
+LANG:10027 25 Only for an encrypted key
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1077,20 +1058,20 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1018 456 1250 482
-3 "1000s" 1000 0 0 0 0 -1  E E E
+0  1012 294 1228 320
+3 "255S" 255 0 0 0 0 -1  E E E
 20 138
 "chkVerify"
 ""
-1 580 490 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 1012 328 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 138 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 56 Das Zertifikat muss auf den Hostnamen der Adresse lauten
+LANG:10001 49 The certificate must name the host of the address
+LANG:10027 49 The certificate must name the host of the address
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1098,13 +1079,13 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 488 850 512
+0  1010 326 1228 352
 1
 T 
 3
-LANG:10000 30 Hostname im Zertifikat prüfen
-LANG:10001 31 Verify host name in certificate
-LANG:10027 31 Verify host name in certificate
+LANG:10000 17 Hostnamen prüfen
+LANG:10001 16 Verify host name
+LANG:10027 16 Verify host name
 
 0 
 3
@@ -1119,9 +1100,9 @@ E"main(int button, bool state)
 {
 }" 0
 2 139
-"lblKeyPassword"
+"lblClientId"
 ""
-1 860 492 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 400 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 139 0 0 0 0 0
 E E E
@@ -1136,28 +1117,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 860 492 1010 506
-0 0 0 "0s" 0 0 0 192 0 0  860 492 1
+E E 0 1 1 0 1 E U  1 E 502 400 624 414
+0 0 0 "0s" 0 0 0 192 0 0  502 400 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 24 Passwort des Schlüssels
-LANG:10001 12 Key password
-LANG:10027 12 Key password
+LANG:10000 9 Client-ID
+LANG:10001 9 Client ID
+LANG:10027 9 Client ID
 14 140
-"txtKeyPassword"
+"txtClientId"
 ""
-1 1016 488 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 630 394 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 140 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 31 Leer: wird automatisch vergeben
+LANG:10001 29 Empty: assigned automatically
+LANG:10027 29 Empty: assigned automatically
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1165,12 +1146,12 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1018 488 1250 514
-3 "255S" 255 0 0 0 0 -1  E E E
+0  632 394 848 420
+3 "255s" 255 0 0 0 0 -1  E E E
 2 141
-"lblSecWill"
+"lblUser"
 ""
-1 580 524 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 432 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 141 0 0 0 0 0
 E E E
@@ -1185,20 +1166,20 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 524 980 538
-0 0 0 "0s" 0 0 0 192 0 0  580 524 1
+E E 0 1 1 0 1 E U  1 E 502 432 624 446
+0 0 0 "0s" 0 0 0 192 0 0  502 432 1
 3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 25 Letzter Wille (Last Will)
-LANG:10001 9 Last will
-LANG:10027 9 Last will
-2 142
-"lblWillTopic"
+LANG:10000 8 Benutzer
+LANG:10001 9 User name
+LANG:10027 9 User name
+14 142
+"txtUser"
 ""
-1 580 546 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 630 426 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 142 0 0 0 0 0
 E E E
@@ -1208,25 +1189,18 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
-4
-"sizePolicy" "Fixed Fixed"
+1
 "layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 546 780 560
-0 0 0 "0s" 0 0 0 192 0 0  580 546 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 5 Topic
-LANG:10001 5 Topic
-LANG:10027 5 Topic
+0  632 426 848 452
+3 "255s" 255 0 0 0 0 -1  E E E
 2 143
-"lblWillPayload"
+"lblPassword"
 ""
-1 860 546 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 464 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 143 0 0 0 0 0
 E E E
@@ -1241,22 +1215,43 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 860 546 1060 560
-0 0 0 "0s" 0 0 0 192 0 0  860 546 1
+E E 0 1 1 0 1 E U  1 E 502 464 624 478
+0 0 0 "0s" 0 0 0 192 0 0  502 464 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 7 Payload
-LANG:10001 7 Payload
-LANG:10027 7 Payload
-2 144
-"lblWillQos"
+LANG:10000 8 Passwort
+LANG:10001 8 Password
+LANG:10027 8 Password
+14 144
+"txtPassword"
 ""
-1 1080 546 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 630 458 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 144 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  632 458 848 484
+3 "255S" 255 0 0 0 0 -1  E E E
+2 145
+"lblWillTopic"
+""
+1 882 400 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+145 0 0 0 0 0
 E E E
 0
 3
@@ -1269,49 +1264,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 1080 546 1140 560
-0 0 0 "0s" 0 0 0 192 0 0  1080 546 1
+E E 0 1 1 0 1 E U  1 E 882 400 1004 414
+0 0 0 "0s" 0 0 0 192 0 0  882 400 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 3 QoS
-LANG:10001 3 QoS
-LANG:10027 3 QoS
-14 145
+LANG:10000 5 Topic
+LANG:10001 5 Topic
+LANG:10027 5 Topic
+14 146
 "txtWillTopic"
 ""
-1 576 564 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
- E E
-145 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 564 850 590
-3 "1000s" 1000 0 0 0 0 -1  E E E
-14 146
-"txtWillPayload"
-""
-1 856 564 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 1010 394 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 146 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 24 Leer: kein letzter Wille
+LANG:10001 19 Empty: no last will
+LANG:10027 19 Empty: no last will
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1319,12 +1293,12 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  858 564 1070 590
+0  1012 394 1228 420
 3 "1000s" 1000 0 0 0 0 -1  E E E
-22 147
-"cmbWillQos"
+2 147
+"lblWillPayload"
 ""
-1 1076 564 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 882 432 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 147 0 0 0 0 0
 E E E
@@ -1334,13 +1308,90 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 882 432 1004 446
+0 0 0 "0s" 0 0 0 192 0 0  882 432 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 9 Nutzdaten
+LANG:10001 7 Payload
+LANG:10027 7 Payload
+14 148
+"txtWillPayload"
+""
+1 1010 426 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+148 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
 1
 "layoutAlignment" "AlignCenter"
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1078 564 1140 590
+0  1012 426 1228 452
+3 "1000s" 1000 0 0 0 0 -1  E E E
+2 149
+"lblWillQos"
+""
+1 882 464 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+149 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 882 464 1004 478
+0 0 0 "0s" 0 0 0 192 0 0  882 464 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 3 QoS
+LANG:10001 3 QoS
+LANG:10027 3 QoS
+22 150
+"cmbWillQos"
+""
+1 1010 458 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+150 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  1012 458 1072 484
 3
 3
 LANG:10000 1 0
@@ -1365,12 +1416,12 @@ E
 E
 E
  0 0
-20 148
+20 151
 "chkWillRetain"
 ""
-1 1152 566 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 1094 460 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
-148 0 0 0 0 0
+151 0 0 0 0 0
 E E E
 0
 3
@@ -1384,7 +1435,7 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1150 564 1250 590
+0  1092 458 1228 484
 1
 T 
 3
@@ -1404,94 +1455,10 @@ E E
 E"main(int button, bool state)
 {
 }" 0
-2 149
-"lblSecDefaults"
-""
-1 580 604 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-149 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 604 980 618
-0 0 0 "0s" 0 0 0 192 0 0  580 604 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 22 Vorgaben für Adressen
-LANG:10001 22 Defaults for addresses
-LANG:10027 22 Defaults for addresses
-2 150
+2 152
 "lblSubQos"
 ""
-1 580 626 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-150 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 626 710 640
-0 0 0 "0s" 0 0 0 192 0 0  580 626 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 13 Subscribe-QoS
-LANG:10001 13 Subscribe QoS
-LANG:10027 13 Subscribe QoS
-2 151
-"lblPubQos"
-""
-1 720 626 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-151 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 720 626 850 640
-0 0 0 "0s" 0 0 0 192 0 0  720 626 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 11 Publish-QoS
-LANG:10001 11 Publish QoS
-LANG:10027 11 Publish QoS
-22 152
-"cmbSubQos"
-""
-1 576 644 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 502 532 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 152 0 0 0 0 0
 E E E
@@ -1501,49 +1468,33 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
-1
+4
+"sizePolicy" "Fixed Fixed"
 "layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 502 532 624 546
+0 0 0 "0s" 0 0 0 192 0 0  502 532 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 644 710 670
-3
-3
-LANG:10000 1 0
-LANG:10001 1 0
-LANG:10027 1 0
-
-1
-3
-LANG:10000 1 1
-LANG:10001 1 1
-LANG:10027 1 1
-
-0
-3
-LANG:10000 1 2
-LANG:10001 1 2
-LANG:10027 1 2
-
-0
-
-E
-E
-E
- 0 0
+0 3
+LANG:10000 13 Subscribe-QoS
+LANG:10001 13 Subscribe QoS
+LANG:10027 13 Subscribe QoS
 22 153
-"cmbPubQos"
+"cmbSubQos"
 ""
-1 716 644 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 630 526 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 153 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 42 Für Adressen mit der Einstellung Standard
+LANG:10001 28 For addresses set to Default
+LANG:10027 28 For addresses set to Default
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1551,7 +1502,7 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  718 644 850 670
+0  632 526 692 552
 3
 3
 LANG:10000 1 0
@@ -1576,10 +1527,10 @@ E
 E
 E
  0 0
-20 154
-"chkPubRetain"
+2 154
+"lblPubQos"
 ""
-1 862 646 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 502 564 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 154 0 0 0 0 0
 E E E
@@ -1589,13 +1540,85 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 502 564 624 578
+0 0 0 "0s" 0 0 0 192 0 0  502 564 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 11 Publish-QoS
+LANG:10001 11 Publish QoS
+LANG:10027 11 Publish QoS
+22 155
+"cmbPubQos"
+""
+1 630 558 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+155 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 42 Für Adressen mit der Einstellung Standard
+LANG:10001 28 For addresses set to Default
+LANG:10027 28 For addresses set to Default
+
 1
 "layoutAlignment" "AlignCenter"
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  860 644 1060 670
+0  632 558 692 584
+3
+3
+LANG:10000 1 0
+LANG:10001 1 0
+LANG:10027 1 0
+
+1
+3
+LANG:10000 1 1
+LANG:10001 1 1
+LANG:10027 1 1
+
+0
+3
+LANG:10000 1 2
+LANG:10001 1 2
+LANG:10027 1 2
+
+0
+
+E
+E
+E
+ 0 0
+20 156
+"chkPubRetain"
+""
+1 632 592 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+156 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 42 Für Adressen mit der Einstellung Standard
+LANG:10001 28 For addresses set to Default
+LANG:10027 28 For addresses set to Default
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  630 590 848 616
 1
 T 
 3
@@ -1615,66 +1638,10 @@ E E
 E"main(int button, bool state)
 {
 }" 0
-2 155
-"lblSecSpb"
-""
-1 580 684 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-155 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 684 1180 698
-0 0 0 "0s" 0 0 0 192 0 0  580 684 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 53 Sparkplug B: primäre Host Application (leer = keine)
-LANG:10001 52 Sparkplug B: primary host application (empty = none)
-LANG:10027 52 Sparkplug B: primary host application (empty = none)
-2 156
+2 157
 "lblSpbHost"
 ""
-1 580 706 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-156 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 706 840 720
-0 0 0 "0s" 0 0 0 192 0 0  580 706 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 7 Host-ID
-LANG:10001 7 Host ID
-LANG:10027 7 Host ID
-2 157
-"lblSpbHost2"
-""
-1 860 706 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 882 532 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 157 0 0 0 0 0
 E E E
@@ -1689,28 +1656,28 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 860 706 1160 720
-0 0 0 "0s" 0 0 0 192 0 0  860 706 1
+E E 0 1 1 0 1 E U  1 E 882 532 1004 546
+0 0 0 "0s" 0 0 0 192 0 0  882 532 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 32 Host-ID des 2. redundanten Hosts
-LANG:10001 33 Host ID of the 2nd redundant host
-LANG:10027 33 Host ID of the 2nd redundant host
+LANG:10000 7 Host-ID
+LANG:10001 7 Host ID
+LANG:10027 7 Host ID
 14 158
 "txtSpbHost"
 ""
-1 576 724 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 1010 526 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 158 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 86 Leer: keine primäre Host Application; Sparkplug-Adressen lesen und schreiben trotzdem
+LANG:10001 83 Empty: no primary host application; Sparkplug addresses read and write all the same
+LANG:10027 83 Empty: no primary host application; Sparkplug addresses read and write all the same
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1718,35 +1685,14 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 724 850 750
+0  1012 526 1228 552
 3 "255s" 255 0 0 0 0 -1  E E E
-14 159
-"txtSpbHost2"
+2 159
+"lblSpbHost2"
 ""
-1 856 724 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 882 564 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 159 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  858 724 1130 750
-3 "255s" 255 0 0 0 0 -1  E E E
-2 160
-"lblSpbState"
-""
-1 580 756 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-160 0 0 0 0 0
 E E E
 0
 3
@@ -1759,20 +1705,41 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 756 1240 770
-0 0 0 "0s" 0 0 0 192 0 0  580 756 1
+E E 0 1 1 0 1 E U  1 E 882 564 1004 578
+0 0 0 "0s" 0 0 0 192 0 0  882 564 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-2 161
-"lblOptions"
+LANG:10000 14 Host-ID Host 2
+LANG:10001 14 Host ID host 2
+LANG:10027 14 Host ID host 2
+14 160
+"txtSpbHost2"
 ""
-1 580 782 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+1 1010 558 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+160 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 53 Host-ID des zweiten Servers eines redundanten Systems
+LANG:10001 50 Host ID of the second server of a redundant system
+LANG:10027 50 Host ID of the second server of a redundant system
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  1012 558 1228 584
+3 "255s" 255 0 0 0 0 -1  E E E
+2 161
+"lblSpbState"
+""
+1 882 596 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 161 0 0 0 0 0
 E E E
@@ -1787,20 +1754,20 @@ LANG:10027 0
 "layoutAlignment" "AlignCenter"
 "dashclr"N "_Transparent"
 "antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 782 1240 796
-0 0 0 "0s" 0 0 0 192 0 0  580 782 1
+E E 0 1 1 0 1 E U  1 E 882 596 1228 610
+0 0 0 "0s" 0 0 0 192 0 0  882 596 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 3
-LANG:10000 88 Weitere rsmqtt-Optionen (name=wert; ...), z.B. sessionExpiryInterval=3600; ssl.alpn=mqtt
-LANG:10001 85 More rsmqtt options (name=value; ...), e.g. sessionExpiryInterval=3600; ssl.alpn=mqtt
-LANG:10027 85 More rsmqtt options (name=value; ...), e.g. sessionExpiryInterval=3600; ssl.alpn=mqtt
-14 162
-"txtOptions"
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+2 162
+"lblOptions"
 ""
-1 576 800 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 502 664 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
  E E
 162 0 0 0 0 0
 E E E
@@ -1810,26 +1777,33 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
-1
+4
+"sizePolicy" "Fixed Fixed"
 "layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 502 664 624 678
+0 0 0 "0s" 0 0 0 192 0 0  502 664 1
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  578 800 1030 826
-3 "1000s" 1000 0 0 0 0 -1  E E E
-22 163
-"cmbAddOption"
+0 3
+LANG:10000 8 Optionen
+LANG:10001 7 Options
+LANG:10027 7 Options
+14 163
+"txtOptions"
 ""
-1 1036 800 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+1 630 658 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 163 0 0 0 0 0
 E E E
 0
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 55 Weitere rsmqtt-Optionen als name=wert, durch ; getrennt
+LANG:10001 49 More rsmqtt options as name=value, separated by ;
+LANG:10027 49 More rsmqtt options as name=value, separated by ;
 
 1
 "layoutAlignment" "AlignCenter"
@@ -1837,12 +1811,33 @@ LANG:10027 0
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1038 800 1250 826
+0  632 658 1004 684
+3 "1000s" 1000 0 0 0 0 -1  E E E
+22 164
+"cmbAddOption"
+""
+1 1010 658 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
+ E E
+164 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 45 Fügt die Option mit einem Beispielwert hinzu
+LANG:10001 37 Adds the option with an example value
+LANG:10027 37 Adds the option with an example value
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  1012 658 1228 684
 42
 3
-LANG:10000 24 (Option hinzufügen ...)
-LANG:10001 19 (add an option ...)
-LANG:10027 19 (add an option ...)
+LANG:10000 22 Option hinzufügen ...
+LANG:10001 17 Add an option ...
+LANG:10027 17 Add an option ...
 
 1
 3
@@ -2102,38 +2097,10 @@ main()
 
 E
  0 0
-2 164
-"lblMessage"
+25 165
+"tabBrokers"
 ""
-1 580 838 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-164 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 838 1240 852
-0 0 0 "0s" 0 0 0 192 0 0  580 838 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-13 165
-"cmdSave"
-""
-1 1037 876 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
+1 20 70 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
  E E
 165 0 0 0 0 0
 E E E
@@ -2143,214 +2110,38 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1030 864 1140 894
-
-T 
-3
-LANG:10000 9 Speichern
-LANG:10001 4 Save
-LANG:10027 4 Save
-"#uses \"rsmqtt\"
-
-main()
-{
-  rsmqttPanelSave();
-}" 0
- E E E
-13 166
-"cmdClose"
-""
-1 1153 876 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
- E E
-166 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-1
-"layoutAlignment" "AlignCenter"
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  1146 864 1250 894
-
-T 
-3
-LANG:10000 10 Schließen
-LANG:10001 5 Close
-LANG:10027 5 Close
-"#uses \"rsmqtt\"
-
-main()
-{
-  if ( !rsmqttPanelConfirmDiscard() )
-    return;
-  string broker;
-  getValue(\"cmbBroker\", \"text\", broker);
-  PanelOffReturn(makeDynFloat(1), makeDynString(broker));
-}" 0
- E E E
-2 167
-"lblShown"
-""
-1 580 868 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-167 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
 4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 868 680 882
-0 0 0 "0s" 0 0 0 192 0 0  580 868 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-2 168
-"lblSnapshot"
-""
-1 580 868 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-168 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 868 680 882
-0 0 0 "0s" 0 0 0 192 0 0  580 868 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-2 169
-"lblCopyFrom"
-""
-1 580 868 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-169 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 580 868 680 882
-0 0 0 "0s" 0 0 0 192 0 0  580 868 1
-3
-LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-2 170
-"lblOverview"
-""
-1 20 44 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
- E E
-170 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-4
-"sizePolicy" "Fixed Fixed"
-"layoutAlignment" "AlignCenter"
-"dashclr"N "_Transparent"
-"antiAliased" "0"
-E E 0 1 1 0 1 E U  1 E 20 44 420 58
-0 0 0 "0s" 0 0 0 192 0 0  20 44 1
-3
-LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
-0 3
-LANG:10000 11 Alle Broker
-LANG:10001 11 All brokers
-LANG:10027 11 All brokers
-25 171
-"tabBrokers"
-""
-1 18 62 E E E 1 E 1 E N "_WindowText" E N "_Window" E E
- E E
-171 0 0 0 0 0
-E E E
-0
-3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
-
-3
 "acceptDrops" ""
 "sizePolicy" "Expanding Expanding"
 "layoutAlignment" "AlignCenter"
+"selectionChangedCB" "#uses \"rsmqtt\"
+
+main()
+{
+  rsmqttPanelTableSelectionChanged();
+}"
 3
 LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
-0  18 62 550 894
+0  20 70 460 650
 E"#uses \"rsmqtt\"
 
 main(int row, string column, string value)
 {
-  rsmqttPanelTableClicked(row);
+  rsmqttPanelTableSelectionChanged();
 }" 0
  1 0 1 5 1 "broker" 10 1 0 "s" 3
-LANG:10000 6 Broker
-LANG:10001 6 Broker
-LANG:10027 6 Broker
+LANG:10000 4 Name
+LANG:10001 4 Name
+LANG:10027 4 Name
 E
 3
 LANG:10000 0 
 LANG:10001 0 
 LANG:10027 0 
 
-110 "drv" 10 1 0 "s" 3
+100 "drv" 10 1 0 "s" 3
 LANG:10000 7 Treiber
 LANG:10001 6 Driver
 LANG:10027 6 Driver
@@ -2370,17 +2161,17 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
-130 "io" 10 1 0 "s" 3
+100 "io" 10 1 0 "s" 3
 LANG:10000 9 Ein / Aus
 LANG:10001 8 In / out
 LANG:10027 8 In / out
 E
 3
-LANG:10000 0 
-LANG:10001 0 
-LANG:10027 0 
+LANG:10000 34 Empfangene / gesendete Nachrichten
+LANG:10001 24 Messages received / sent
+LANG:10027 24 Messages received / sent
 
-90 "error" 10 1 0 "s" 3
+70 "error" 10 1 0 "s" 3
 LANG:10000 14 Letzter Fehler
 LANG:10001 10 Last error
 LANG:10027 10 Last error
@@ -2390,7 +2181,7 @@ LANG:10000 0
 LANG:10001 0 
 LANG:10027 0 
 
-150 
+200 
 16 16 "" 1 3
 LANG:10000 2 #1
 LANG:10001 2 #1
@@ -2402,6 +2193,287 @@ LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
 0 0 0 0 0 7
 1 0
+13 166
+"cmdNew"
+""
+1 27 670 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
+ E E
+166 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 20 Neuen Broker anlegen
+LANG:10001 19 Create a new broker
+LANG:10027 19 Create a new broker
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  20 658 110 686
+
+T 
+3
+LANG:10000 3 Neu
+LANG:10001 3 New
+LANG:10027 3 New
+"#uses \"rsmqtt\"
+
+main()
+{
+  rsmqttPanelNew();
+}" 0
+ E E E
+13 167
+"cmdCopy"
+""
+1 123 670 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
+ E E
+167 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 45 Neuen Broker mit dieser Konfiguration anlegen
+LANG:10001 34 New broker with this configuration
+LANG:10027 34 New broker with this configuration
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  116 658 206 686
+
+T 
+3
+LANG:10000 8 Kopieren
+LANG:10001 4 Copy
+LANG:10027 4 Copy
+"#uses \"rsmqtt\"
+
+main()
+{
+  rsmqttPanelCopy();
+}" 0
+ E E E
+13 168
+"cmdDelete"
+""
+1 219 670 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
+ E E
+168 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 29 Ausgewählten Broker löschen
+LANG:10001 26 Delete the selected broker
+LANG:10027 26 Delete the selected broker
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  212 658 302 686
+
+T 
+3
+LANG:10000 8 Löschen
+LANG:10001 6 Delete
+LANG:10027 6 Delete
+"#uses \"rsmqtt\"
+
+main()
+{
+  rsmqttPanelDelete();
+}" 0
+ E E E
+2 169
+"lblMessage"
+""
+1 12 712 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+169 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 12 712 1012 726
+0 0 0 "0s" 0 0 0 192 0 0  12 712 1
+3
+LANG:10000 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,700,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+13 170
+"cmdSave"
+""
+1 1037 716 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
+ E E
+170 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  1030 704 1130 732
+
+T 
+3
+LANG:10000 9 Speichern
+LANG:10001 4 Save
+LANG:10027 4 Save
+"#uses \"rsmqtt\"
+
+main()
+{
+  rsmqttPanelSave();
+}" 0
+ E E E
+13 171
+"cmdClose"
+""
+1 1147 716 E E E 1 E 1 E N "_ButtonText" E N "_Button" E E
+ E E
+171 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+1
+"layoutAlignment" "AlignCenter"
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0  1140 704 1240 732
+
+T 
+3
+LANG:10000 10 Schließen
+LANG:10001 5 Close
+LANG:10027 5 Close
+"#uses \"rsmqtt\"
+
+main()
+{
+  if ( !rsmqttPanelConfirmDiscard() )
+    return;
+  string broker;
+  getValue(\"cmbBroker\", \"text\", broker);
+  PanelOffReturn(makeDynFloat(1), makeDynString(broker));
+}" 0
+ E E E
+2 172
+"lblShown"
+""
+1 20 712 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+172 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 20 712 120 726
+0 0 0 "0s" 0 0 0 192 0 0  20 712 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+2 173
+"lblSnapshot"
+""
+1 20 712 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+173 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 20 712 120 726
+0 0 0 "0s" 0 0 0 192 0 0  20 712 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+2 174
+"lblCopyFrom"
+""
+1 20 712 E E E 1 E 1 E N "_3DText" E N "_3DFace" E E
+ E E
+174 0 0 0 0 0
+E E E
+0
+3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
+
+4
+"sizePolicy" "Fixed Fixed"
+"layoutAlignment" "AlignCenter"
+"dashclr"N "_Transparent"
+"antiAliased" "0"
+E E 0 1 1 0 1 E U  1 E 20 712 120 726
+0 0 0 "0s" 0 0 0 192 0 0  20 712 1
+3
+LANG:10000 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10001 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+LANG:10027 39 Arial,-1,13,5,400,0,0,0,0,0,0,0,0,0,0,1
+0 3
+LANG:10000 0 
+LANG:10001 0 
+LANG:10027 0 
 0
 LAYER, 1 
 1
