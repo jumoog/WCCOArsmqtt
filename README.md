@@ -1,4 +1,4 @@
-# rsmqtt — MQTT for WinCC OA, in Rust
+# WCCOArsmqtt — MQTT for WinCC OA, in Rust
 
 Two parts:
 
@@ -120,8 +120,8 @@ ChildPanelOnCentralModalReturn("para/rsmqtt_brokers.pnl", "MQTT brokers",
 // df[1] == 1: closed with Close; ds[1] is the broker selected at that time
 ```
 
-- The table on the left lists all brokers with driver, state (in colour), messages in/out and last error, updated every second; a click shows the broker in the form. Or pick it from the list, or press **New** and type a name. The form covers every `Config.*` element.
-- **Copy** turns the shown broker into a new one (`<name>_copy`) with the same settings; the client ID and the Sparkplug host IDs are cleared, as two brokers must not share them, and the stored password is taken over on **Save**.
+- The table on the left lists all brokers with driver, state (in colour), messages in/out and last error, updated every second; a click shows the broker in the form. Or pick it from the list, or press **New** and type a name. The form covers every `Config.*` element. The key password of an encrypted client key (TLS block) and the Sparkplug host IDs have fields of their own and are stored as entries of `Config.Options` (`ssl.privateKeyPassword`, `sparkplug.hostId`, `redu.sparkplug.hostId`); the options field refuses them.
+- **Copy** turns the shown broker into a new one (`<name>_copy`) with the same settings; the client ID and the Sparkplug host IDs are cleared, as two brokers must not share them, and the stored password and key password are taken over on **Save**.
 - Picking another broker, **New** and **Close** ask before unsaved changes are lost.
 - The Sparkplug B section sets `sparkplug.hostId` and `redu.sparkplug.hostId` (the options are kept there, not in the options field) and shows the STATE topics.
 - The list next to the options field offers every rsmqtt option without a field of its own (MQTT 5 properties, `auth.method=SCRAM-…`, buffering and persistence, TLS, last will, `redu.*`), each with an example value: picking one adds it to the field, where its value is adjusted before **Save**. An option that is already set is not added twice (except `userProperty` / `httpHeader`).
@@ -378,7 +378,7 @@ anytype res; evalScript(res, src, makeDynString(), "tls"); return res;
 |---|---|
 | `transport` | tcp, mqtt, ws (with path), ssl, tls, mqtts, wss; MQTT 3.1, 3.1.1, 5 |
 | `auth` | user name and password (also via `Config.Options`), wrong and missing credentials |
-| `tls` | CA file and directory, foreign CA, system store, host name check (`TlsVerify`), `enableServerCertAuth`, `disableDefaultTrustStore`, mutual TLS (separate and combined PEM), encrypted key, cipher suites, TLS versions, ALPN |
+| `tls` | CA file and directory, foreign CA, system store, host name check (`TlsVerify`), `enableServerCertAuth`, `disableDefaultTrustStore`, mutual TLS (separate and combined PEM), encrypted key (password plain and encrypted, wrong, missing), cipher suites, TLS versions, ALPN |
 | `ws` | `httpHeader`, `httpProxy` / `httpsProxy` with and without credentials |
 | `connect` | `connectTimeout`, `ServerURIs` fail-over, empty client id, keep alive, runtime/event options, `maxInflight`, unknown option, bad value |
 | `v5` | CONNECT properties, `maximumPacketSize` |
@@ -398,7 +398,7 @@ Each group returns `PASS`/`FAIL`/`INFO` lines and removes its broker DPs afterwa
 
 A redundant system needs a license, so the driver can act as a host of a redundant pair on a single system for tests: `simulateReduHost = 2` (or `1`) in the `[rsmqtt]` section makes it use the `_2` twins and the host-2 rules, and it logs a warning at startup. Sequence: run `host2_prepare` (creates `_RsMqttDriver_<num>_2`), add `simulateReduHost = 2` and restart the driver, run `host2`, kill `WCCOArsmqtt`, run `host2_check` (checks the will and removes the twins), remove the entry and start the driver. Not covered: the event manager copying the configuration to the twins and the switch between active and passive host.
 
-[tests/winccoa/redu_lib_tests.ctl](tests/winccoa/redu_lib_tests.ctl) checks the redundancy functions of `rsmqtt.ctl` (twins, lists, status line, `rsmqttUpgradeToRedundant()`), once as a single system and once with `isRedundant()` replaced by `TRUE`; the file header shows how to run it.
+[tests/winccoa/redu_lib_tests.ctl](tests/winccoa/redu_lib_tests.ctl) checks the redundancy and broker config functions of `rsmqtt.ctl` (twins, lists, status line, `rsmqttUpgradeToRedundant()`, encryption of secret `Config.Options` entries, the stored key password), once as a single system and once with `isRedundant()` replaced by `TRUE`; the file header shows how to run it.
 
 ### Test project in Docker
 
