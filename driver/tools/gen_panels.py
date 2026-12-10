@@ -19,7 +19,7 @@ Object names used by the rsmqttPanel*() functions of scripts/libs/rsmqtt.ctl
 (broker panel):
     cmbBroker, spinDriver, chkActive, txtUri, txtUris, txtClientId, cmbVersion,
     txtKeepAlive, chkClean, txtUser, txtPassword, txtTrust, txtKeyStore,
-    txtKey, chkVerify, txtWillTopic, txtWillPayload, cmbWillQos,
+    txtKey, txtKeyPassword, chkVerify, txtWillTopic, txtWillPayload, cmbWillQos,
     chkWillRetain, cmbSubQos, cmbPubQos, chkPubRetain, txtOptions, cmbAddOption,
     lblState, lblError, lblInfo, lblMessage, txtSpbHost, txtSpbHost2, lblSpbState,
     tabBrokers, lblShown, lblSnapshot, lblCopyFrom
@@ -86,9 +86,9 @@ PANEL_OPTIONS = [
     "redu.username=user",
 ]
 
-# rsmqtt options with a field of their own in the broker panel, or not for the
-# driver: auth.data only goes with a C authentication callback, the event
-# options are the driver's, ssl.privateKeyPassword is not supported
+# rsmqtt options with a field of their own in the broker panel (the key password
+# field stores ssl.privateKeyPassword), or not for the driver: auth.data only
+# goes with a C authentication callback, the event options are the driver's
 NOT_IN_PANEL_LIST = {
     "serveruri", "serveruris", "clientid", "mqttversion", "keepaliveinterval", "cleansession", "cleanstart",
     "username", "password", "ssl.truststore", "ssl.keystore", "ssl.privatekey", "ssl.verify",
@@ -660,7 +660,10 @@ def broker_panel():
     p.textfield("txtTrust", 18, y + 40, 230, y + 66)
     p.textfield("txtKeyStore", 238, y + 40, 450, y + 66)
     p.textfield("txtKey", 458, y + 40, 690, y + 66)
-    p.checkbox("chkVerify", 18, y + 72, 400, y + 96, "Hostname im Zertifikat prüfen", "Verify the host name in the certificate")
+    p.checkbox("chkVerify", 18, y + 72, 290, y + 96, "Hostname im Zertifikat prüfen", "Verify the host name in the certificate")
+    # an encrypted key (ENCRYPTED PRIVATE KEY); stored as ssl.privateKeyPassword in Config.Options
+    p.label("lblKeyPassword", 300, y + 76, 150, "Passwort des Schlüssels", "Key password", bold=False)
+    p.textfield("txtKeyPassword", 458, y + 72, 690, y + 98, length=255, password=True)
 
     # last will
     y += 108

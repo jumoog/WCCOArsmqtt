@@ -16,9 +16,12 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dependencies]
 # The pure-Rust Paho client (2.0, branch v2) is not on crates.io yet: pinned to
-# a commit of the Eclipse repository. To work on a local checkout instead, see
-# "Building" in the README (a [patch] in .cargo/config.toml).
-paho-mqtt = { git = "https://github.com/eclipse-paho/paho.mqtt.rust", rev = "be3570486daab3d9ed7f65479b975c8eaeb2995d", default-features = false, features = ["tokio", "tls", "websocket"] }
+# a commit. To work on a local checkout instead, see "Building" in the README
+# (a [patch] in .cargo/config.toml).
+# Temporarily the fork's branch rustls-encrypted-key (encrypted private keys
+# with rustls), until eclipse-paho/paho.mqtt.rust#271 is merged; then back to
+# a commit of https://github.com/eclipse-paho/paho.mqtt.rust.
+paho-mqtt = { git = "https://github.com/jumoog/paho.mqtt.rust", rev = "07fe65fb5a5fbf46a02ed531bc73edb454bd6768", default-features = false, features = ["tokio", "tls", "websocket"] }
 futures = "0.3"
 # SCRAM for MQTT v5 enhanced authentication (HMAC, PBKDF2, SHA-1/2, random
 # nonces); rustls already builds it

@@ -268,6 +268,46 @@ fn tls_trust_store() {
     }
 }
 
+/// Mutual TLS with an encrypted client key: RSMQTT_TEST_MTLS_URI=mqtts://localhost:18844
+/// and RSMQTT_TEST_CERTS=<tests/broker/certs> (ca.crt, client.crt and
+/// client-enc.key, encrypted PKCS#8 with "secret", from make-certs.sh).
+#[test]
+fn tls_encrypted_client_key() {
+    let (Some(u), Some(dir)) = (
+        std::env::var("RSMQTT_TEST_MTLS_URI").ok().filter(|s| !s.is_empty()),
+        std::env::var("RSMQTT_TEST_CERTS").ok().filter(|s| !s.is_empty()),
+    ) else {
+        return eprintln!("RSMQTT_TEST_MTLS_URI / RSMQTT_TEST_CERTS not set; skipped");
+    };
+    let path = |f: &str| std::path::Path::new(&dir).join(f).to_string_lossy().into_owned();
+    let (ca, cert, key) = (path("ca.crt"), path("client.crt"), path("client-enc.key"));
+    let client = |id: &str, password: &str| {
+        Cli::new(&[
+            ("serverURI", &u),
+            ("clientId", &unique(id)),
+            ("ssl.trustStore", &ca),
+            ("ssl.keyStore", &cert),
+            ("ssl.privateKey", &key),
+            ("ssl.privateKeyPassword", password),
+        ])
+    };
+
+    let cli = client("tlsenc", "secret");
+    cli.connect();
+    cli.disconnect();
+
+    // A wrong password fails before the handshake, and says why.
+    let bad = client("tlsencbad", "wrong");
+    unsafe {
+        let mut tok = 0;
+        let rc = rsmqtt_connect(bad.0, &mut tok);
+        let rc = if rc == 0 { rsmqtt_wait_for_completion(bad.0, tok, 10_000) } else { rc };
+        assert!(rc < 0, "a wrong key password connected");
+        let err = last_error();
+        assert!(err.contains("wrong private key password"), "rc={rc} {err}");
+    }
+}
+
 /// Public broker with a publicly trusted certificate, e.g.
 /// RSMQTT_TEST_PUBLIC_TLS_URI=mqtts://broker.hivemq.com:8883 and
 /// (optional) RSMQTT_TEST_PUBLIC_WSS_URI=wss://broker.hivemq.com:8884/mqtt

@@ -31,7 +31,7 @@ cmake -S examples/cpp -B examples/cpp/build; cmake --build examples/cpp/build --
 python driver/tools/gen_panels.py               # regenerates both .pnl files
 ```
 
-Broker tests (`crates/rsmqtt/tests/broker.rs`) run only with `RSMQTT_TEST_URI` set (plus optional `RSMQTT_TEST_WS_URI`, `RSMQTT_TEST_TLS_URI` + `RSMQTT_TEST_CA`; the SCRAM tests need `RSMQTT_TEST_SCRAM_URI` / `_USER` / `_PASSWORD` and an EMQX container, see the README):
+Broker tests (`crates/rsmqtt/tests/broker.rs`) run only with `RSMQTT_TEST_URI` set (plus optional `RSMQTT_TEST_WS_URI`, `RSMQTT_TEST_TLS_URI` + `RSMQTT_TEST_CA`, `RSMQTT_TEST_MTLS_URI` + `RSMQTT_TEST_CERTS` for `start-broker.ps1`'s mTLS port; the SCRAM tests need `RSMQTT_TEST_SCRAM_URI` / `_USER` / `_PASSWORD` and an EMQX container, see the README):
 
 ```powershell
 docker run -d --name rsmqtt-mosq -p 18830:1883 -p 18831:9001 -v "${PWD}\tests\mosquitto.conf:/mosquitto/config/mosquitto.conf" eclipse-mosquitto:2

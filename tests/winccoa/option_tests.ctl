@@ -55,6 +55,20 @@ string sh(string cmd)
   return strrtrim(out, "\n");
 }
 
+/** Encrypts like rsmqttEncryptPassword() of rsmqtt.ctl ("" without a public key). */
+string encryptPassword(string plain)
+{
+  string publicKey;
+  if ( dpExists("_DriverSecurity.PublicKey") )
+    dpGet("_DriverSecurity.PublicKey", publicKey);
+  if ( publicKey == "" )
+    return "";
+  blob plainBlob, crypt;
+  blobAppendValue(plainBlob, plain, strlen(plain));
+  encrypt(plainBlob, publicKey, crypt, "ENVELOPE_RSA_AES_256_CBC");
+  return bloblen(crypt) > 0 ? (string) crypt : "";
+}
+
 void ensureTestDp()
 {
   if ( dynlen(dpTypes("RsMqttOpt")) == 0 )
@@ -250,10 +264,22 @@ void tls()
                   "TlsKeyStore", CERTS + "client.crt", "TlsPrivateKey", CERTS + "client.key"));
   expectConnected("mutual TLS: cert + key in TlsKeyStore",   "o_mtlspem", makeMapping("ServerURI", mtls, "TlsTrustStore", ca,
                   "TlsKeyStore", CERTS + "client.pem"));
-  // rustls cannot decrypt protected keys: expected to be refused with a clear message
-  expectRefused("encrypted key + ssl.privateKeyPassword (not supported by rustls)", "o_mtlsenc", makeMapping("ServerURI", mtls, "TlsTrustStore", ca,
-                "TlsKeyStore", CERTS + "client.crt", "TlsPrivateKey", CERTS + "client-enc.key",
-                "Options", makeDynString("ssl.privateKeyPassword=secret")), "");
+  // client-enc.key: encrypted PKCS#8 (make-certs.sh), password "secret"
+  mapping enc = makeMapping("ServerURI", mtls, "TlsTrustStore", ca,
+                            "TlsKeyStore", CERTS + "client.crt", "TlsPrivateKey", CERTS + "client-enc.key");
+  mapping m = enc; m["Options"] = makeDynString("ssl.privateKeyPassword=secret");
+  expectConnected("encrypted key + ssl.privateKeyPassword", "o_mtlsenc", m);
+  string crypt = encryptPassword("secret");
+  if ( crypt != "" )
+  {
+    m = enc; m["Options"] = makeDynString("ssl.privateKeyPassword=" + crypt);
+    expectConnected("encrypted key + ssl.privateKeyPassword stored encrypted", "o_mtlsencx", m);
+  }
+  else
+    info("encrypted key + ssl.privateKeyPassword stored encrypted", "_DriverSecurity.PublicKey is empty: skipped");
+  m = enc; m["Options"] = makeDynString("ssl.privateKeyPassword=wrong");
+  expectRefused("encrypted key, wrong password",          "o_mtlsencbad", m, "wrong private key password");
+  expectRefused("encrypted key without password",         "o_mtlsencnone", enc, "no private key password");
 
   expectConnected("ssl.enabledCipherSuites TLS 1.3 suite", "o_cs13", makeMapping("ServerURI", uri, "TlsTrustStore", ca, "Options", makeDynString("ssl.enabledCipherSuites=TLS13_AES_128_GCM_SHA256")));
   expectConnected("ssl.enabledCipherSuites TLS 1.2 suite", "o_cs12", makeMapping("ServerURI", uri, "TlsTrustStore", ca, "Options", makeDynString("ssl.enabledCipherSuites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")));

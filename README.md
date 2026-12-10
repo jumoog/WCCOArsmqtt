@@ -19,7 +19,7 @@ Two parts:
 - MQTT v5 enhanced authentication: SCRAM-SHA-1/256/512 built in (`auth.method`), other methods through a callback (`rsmqtt_options_set_auth_callback`)
 - Option names are the Paho C struct field names, and return codes -1…-18 match `MQTTASYNC_*`
 
-Not supported: TLS-PSK and password-protected private keys (rustls can't handle either).
+Not supported: TLS-PSK (rustls has no external pre-shared keys). Password-protected private keys must be encrypted PKCS#8 (`-----BEGIN ENCRYPTED PRIVATE KEY-----`, see below).
 
 Enhanced authentication: `auth.method=SCRAM-SHA-256` (or `-1`, `-512`; MQTT v5 only) takes the credentials from `username` and `password`. The password is not sent, and the connect fails unless the broker's CONNACK proves that it knows the password (the server signature); the check is repeated on every automatic reconnect. Up to 1,000,000 PBKDF2 iterations are accepted, and the password is used without SASLprep (the same for ASCII). For other methods (Kerberos, a vendor's token scheme), `rsmqtt_options_set_auth_callback()` answers the broker's AUTH challenges, with `auth.data` as the data of CONNECT. It is called on a library thread while the connect waits, the one exception to the polling model, so it must answer quickly and must not call into the client; once set it answers the SCRAM methods too, and then the library does not check the server signature (the callback never sees the CONNACK). A CONNACK whose server signature is wrong ends the connection, also on an automatic reconnect, which then stops: the reason is reported as a lost connection, and the client stays disconnected until the host connects again.
 
@@ -72,7 +72,7 @@ cmake --build driver/build --config RelWithDebInfo
 
 The driver's CMake runs `cargo build --release -p rsmqtt-wincc` on its own and links `target/release/rsmqtt_wincc.lib` (the client library alone is `cargo build --release -p rsmqtt`). The result is `driver/build/RelWithDebInfo/WCCOArsmqtt.exe`; copy it into the project's `bin` directory.
 
-The pure-Rust Paho client (2.0) is not on crates.io yet, so Cargo fetches it from the Eclipse repository, pinned to one commit of its `v2` branch (see [crates/rsmqtt/Cargo.toml](crates/rsmqtt/Cargo.toml)); the first build needs network access. To build against a local checkout of paho.mqtt.rust instead, e.g. next to this repository, create `.cargo/config.toml` (ignored by git):
+The pure-Rust Paho client (2.0) is not on crates.io yet, so Cargo fetches it from the Eclipse repository, pinned to one commit of its `v2` branch (see [crates/rsmqtt/Cargo.toml](crates/rsmqtt/Cargo.toml)); the first build needs network access. Until [eclipse-paho/paho.mqtt.rust#271](https://github.com/eclipse-paho/paho.mqtt.rust/pull/271) (encrypted private keys with rustls) is merged, the pin is a commit of the fork `jumoog/paho.mqtt.rust` instead; a `[patch]` then names that URL. To build against a local checkout of paho.mqtt.rust instead, e.g. next to this repository, create `.cargo/config.toml` (ignored by git):
 
 ```toml
 [patch."https://github.com/eclipse-paho/paho.mqtt.rust"]
@@ -146,7 +146,7 @@ rsmqttCreateBroker("cloud", 2, "mqtts://mqtt.example.com:8883",
 | `Config.ServerURI`, `Config.ServerURIs` | broker URI; optional fail-over list |
 | `Config.ClientId`, `MQTTVersion` (0/3/4/5), `KeepAlive` (s), `CleanSession` | session settings |
 | `Config.Username`, `Config.Password` | credentials |
-| `Config.TlsTrustStore`, `TlsKeyStore`, `TlsPrivateKey` | TLS: CA certificates (PEM; leave empty for publicly trusted broker certificates, the Windows/system store is used), client certificate and key for mutual TLS |
+| `Config.TlsTrustStore`, `TlsKeyStore`, `TlsPrivateKey` | TLS: CA certificates (PEM; leave empty for publicly trusted broker certificates, the Windows/system store is used), client certificate and key for mutual TLS. The password of an encrypted key is the option `ssl.privateKeyPassword` in `Config.Options` (the broker panel has a field for it) |
 | `Config.TlsVerify` | TLS: TRUE checks that the certificate names the host in the URI; FALSE skips that check (e.g. a broker reached by IP address), the certificate chain is still checked. Brokers created with the panel or `rsmqttCreateBroker()` start with TRUE; a DP created by hand starts with FALSE |
 | `Config.WillTopic`, `WillPayload`, `WillQoS`, `WillRetain` | last will |
 | `Config.SubscribeQoS`, `PublishQoS`, `PublishRetain` | defaults for addresses without `qos=` / `retain` |
@@ -157,9 +157,9 @@ rsmqttCreateBroker("cloud", 2, "mqtts://mqtt.example.com:8883",
 
 #### Encrypted passwords
 
-`Config.Password`, a `password=...` or `auth.data=...` entry of `Config.Options` and `password` in the config file can hold a password encrypted with `_DriverSecurity.PublicKey`. The driver decrypts it with `config/driver_private.key`, which it looks for in the project, then the sub projects, then the installation. Plain text passwords still work.
+`Config.Password`, a `password=...`, `auth.data=...` or `ssl.privateKeyPassword=...` entry of `Config.Options` (also with `redu.`) and the same options in the config file can hold a password encrypted with `_DriverSecurity.PublicKey`. The driver decrypts it with `config/driver_private.key`, which it looks for in the project, then the sub projects, then the installation. Plain text passwords still work.
 
-- `rsmqttCreateBroker()` / `rsmqttSetBrokerConfig()` and the broker panel encrypt a plain `Password` automatically. The panel shows `*****` for a stored password. If `_DriverSecurity.PublicKey` is empty, the password is stored unencrypted, with a warning in the log.
+- `rsmqttCreateBroker()` / `rsmqttSetBrokerConfig()` and the broker panel encrypt a plain `Password` and the plain value of these `Config.Options` entries automatically. The panel shows `*****` for a stored password and for a stored key password. If `_DriverSecurity.PublicKey` is empty, the password is stored unencrypted, with a warning in the log.
 - `rsmqttEncryptPassword("secret")` returns the encrypted text, e.g. for the config file. It uses CTRL `encrypt(..., "ENVELOPE_RSA_AES_256_CBC")` and works in every manager.
 - Values from the UI function `drvsSecSetPassword()` (driverSettings.ctl), which the panels of the WinCC OA drivers use, are accepted too.
 - If an encrypted password cannot be decrypted, for example because the key is missing or does not match, the broker goes to `State.ConnState` 4 (failure) with the reason in `State.LastError`.
@@ -253,7 +253,7 @@ Where options behave differently from Paho C (paho.mqtt.rust with rustls):
 - `maxBufferedMessages` is at least 4; smaller values count as 4.
 - `ssl.sslVersion` is a minimum. rustls has no TLS 1.0/1.1, so `1`/`2` still negotiate TLS 1.2 or 1.3.
 - `ssl.enabledCipherSuites` takes rustls names (`TLS13_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, ...).
-- Encrypted private keys (`ssl.privateKeyPassword`) are not supported; the connection fails with a clear error.
+- `ssl.privateKeyPassword` decrypts a private key in encrypted PKCS#8 (`-----BEGIN ENCRYPTED PRIVATE KEY-----`: PBES2 with PBKDF2 or scrypt and AES-CBC or 3DES-CBC), what `openssl pkcs8 -topk8 -v2 aes-256-cbc` writes and the default of OpenSSL 3. The key may be in `TlsPrivateKey` or in `TlsKeyStore` next to the certificate. The legacy OpenSSL format (`Proc-Type: 4,ENCRYPTED` in the PEM, from `openssl rsa -aes256 -traditional` or OpenSSL 1.x) and the PKCS#12 schemes are refused; convert such a key with `openssl pkcs8 -topk8 -v2 aes-256-cbc -in old.key -out new.key`. A wrong or missing password fails the connection before the handshake, with the reason in `State.LastError`. A key that is not encrypted ignores the password.
 - `httpProxy` / `httpsProxy` apply to `ws://` / `wss://` only; `tcp://` and `ssl://` connect directly.
 - MQTT 5: `CleanSession=FALSE` keeps the session only together with `sessionExpiryInterval=<s>` in `Config.Options` (the expiry defaults to 0, so the session ends with the connection).
 - MQTT 5 enhanced authentication: `auth.method=SCRAM-SHA-256` (or `SCRAM-SHA-1`, `SCRAM-SHA-512`) in `Config.Options` authenticates with `Config.Username` / `Config.Password` by SCRAM; the password never goes to the broker. A broker that cannot prove it knows the password (wrong server signature) is disconnected, and the driver does not retry it on its own: `State.LastError` says why, and a change of `Config` connects again. Methods other than SCRAM need a C callback and are not available in the driver.
@@ -343,7 +343,7 @@ docker run -d --name rsmqtt-mosq -p 18830:1883 -p 18831:9001 -v "${PWD}\tests\mo
 $env:RSMQTT_TEST_URI="tcp://localhost:18830"; $env:RSMQTT_TEST_WS_URI="ws://localhost:18831"; cargo test
 ```
 
-The broker tests cover v3.1, v3.1.1 and v5 round trips at QoS 0–2, WebSocket, TLS (when `RSMQTT_TEST_TLS_URI` and `RSMQTT_TEST_CA` are set), v5 properties and subscription options, will messages, retained messages, offline buffering and error codes. SCRAM (built in and through the callback) needs a broker with SCRAM authentication, e.g. EMQX:
+The broker tests cover v3.1, v3.1.1 and v5 round trips at QoS 0–2, WebSocket, TLS (when `RSMQTT_TEST_TLS_URI` and `RSMQTT_TEST_CA` are set), mutual TLS with an encrypted client key (`RSMQTT_TEST_MTLS_URI=mqtts://localhost:18844` and `RSMQTT_TEST_CERTS=tests/broker/certs`, with `tests/broker/start-broker.ps1`), v5 properties and subscription options, will messages, retained messages, offline buffering and error codes. SCRAM (built in and through the callback) needs a broker with SCRAM authentication, e.g. EMQX:
 
 ```powershell
 docker run -d --name rsmqtt-emqx -p 18860:1883 -p 18868:18083 -e EMQX_AUTHENTICATION__1__MECHANISM=scram -e EMQX_AUTHENTICATION__1__BACKEND=built_in_database -e EMQX_AUTHENTICATION__1__ALGORITHM=sha256 emqx/emqx:5.8.6

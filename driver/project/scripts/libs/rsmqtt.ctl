@@ -243,8 +243,9 @@ int rsmqttCreateBroker(string broker, int driverNum, string serverURI, mapping c
 //------------------------------------------------------------------------------
 // Passwords
 //
-// Config.Password (and a "password=..." entry of Config.Options or the config
-// file) may hold a password encrypted with _DriverSecurity.PublicKey; the
+// Config.Password and the secret entries of Config.Options or the config file
+// ("password=...", "auth.data=...", "ssl.privateKeyPassword=...", also with
+// "redu.") may hold a password encrypted with _DriverSecurity.PublicKey; the
 // driver decrypts it with config/driver_private.key. Both the envelope format
 // of rsmqttEncryptPassword() and the format of the UI function
 // drvsSecSetPassword() (driverSettings.ctl) are accepted.
@@ -281,6 +282,19 @@ string rsmqttEncryptPassword(string plain)
   return (string) crypt;
 }
 
+/** TRUE for an option whose value may be encrypted, as the driver sees it:
+    password, auth.data and ssl.privateKeyPassword, also with "redu.". The
+    name is compared like rsmqtt does (case, '_', '-' and "tls."/"ssl." do
+    not matter). */
+bool rsmqttIsSecretOption(string name)
+{
+  string n = rsmqttPanelOptNorm(name);
+  if ( strpos(n, "redu.") == 0 )
+    n = substr(n, 5);
+  strreplace(n, ".", "");
+  return n == "password" || n == "authdata" || n == "sslprivatekeypassword" || n == "tlsprivatekeypassword";
+}
+
 /** TRUE if `value` looks like an encrypted password (same rules as the driver). */
 bool rsmqttIsEncryptedPassword(string value)
 {
@@ -297,7 +311,8 @@ bool rsmqttIsEncryptedPassword(string value)
 
 /** Sets Config.* elements of a broker; keys are the element names below
     Config (e.g. "ServerURI", "Username", "TlsVerify", "Options").
-    A plain "Password" is stored encrypted with _DriverSecurity.PublicKey
+    A plain "Password", and the plain value of a secret entry of "Options"
+    (rsmqttIsSecretOption), is stored encrypted with _DriverSecurity.PublicKey
     (as is if there is no public key); an encrypted one is stored unchanged. */
 int rsmqttSetBrokerConfig(string broker, mapping config)
 {
@@ -316,6 +331,26 @@ int rsmqttSetBrokerConfig(string broker, mapping config)
       else
         DebugTN("rsmqttSetBrokerConfig: storing the password of broker '" + broker + "' unencrypted");
     }
+  }
+  if ( mappingHasKey(config, "Options") )
+  {
+    dyn_string opts = config["Options"];
+    for (int i = 1; i <= dynlen(opts); i++)
+    {
+      int eq = strpos(opts[i], "=");
+      if ( eq < 1 || !rsmqttIsSecretOption(substr(opts[i], 0, eq)) )
+        continue;
+      string value = substr(opts[i], eq + 1);  // as the driver reads it: not trimmed
+      if ( value == "" || rsmqttIsEncryptedPassword(value) )
+        continue;
+      string crypt = rsmqttEncryptPassword(value);
+      if ( crypt != "" )
+        opts[i] = substr(opts[i], 0, eq + 1) + crypt;
+      else
+        DebugTN("rsmqttSetBrokerConfig: storing option '" + strltrim(strrtrim(substr(opts[i], 0, eq))) +
+                "' of broker '" + broker + "' unencrypted");
+    }
+    config["Options"] = opts;
   }
 
   dyn_string dpes;
@@ -684,6 +719,28 @@ dyn_string rsmqttPanelSplit(string s, string seps)
 // Sparkplug fields of the panel: these options are shown and saved there
 const string RSMQTT_OPT_SPB_HOST  = "sparkplug.hostid";
 const string RSMQTT_OPT_SPB_HOST2 = "redu.sparkplug.hostid";
+// the key password field of the panel: stored as this entry of Config.Options
+const string RSMQTT_OPT_KEY_PASSWORD = "ssl.privateKeyPassword";
+
+/** TRUE for the option of the key password field (not its "redu." form). */
+bool rsmqttPanelIsKeyPasswordOpt(string name)
+{
+  string n = rsmqttPanelOptNorm(name);
+  strreplace(n, ".", "");
+  return n == "sslprivatekeypassword" || n == "tlsprivatekeypassword";
+}
+
+/** The stored key password entry of a broker's Config.Options ("" = none). */
+string rsmqttPanelStoredKeyPasswordOpt(string broker)
+{
+  dyn_string opts;
+  if ( broker != "" && dpExists(rsmqttBrokerDp(broker)) )
+    dpGet(rsmqttBrokerDp(broker) + ".Config.Options", opts);
+  for (int i = 1; i <= dynlen(opts); i++)
+    if ( rsmqttPanelIsKeyPasswordOpt(rsmqttPanelOptName(opts[i])) && rsmqttPanelOptValue(opts[i]) != "" )
+      return opts[i];
+  return "";
+}
 
 /** Name of an option "name=value", trimmed and in lower case. */
 string rsmqttPanelOptName(string opt)
@@ -772,7 +829,7 @@ string rsmqttConnStateColor(int state)
 /** All form fields except the broker name (picking another broker is no change). */
 string rsmqttPanelFormText()
 {
-  string drv, uri, uris, clientId, keepAlive, user, password, trust, keyStore, key,
+  string drv, uri, uris, clientId, keepAlive, user, password, trust, keyStore, key, keyPassword,
          willTopic, willPayload, options, spb1, spb2;
   bool active, clean, verify, willRetain, pubRetain;
   int versionPos, willQosPos, subQosPos, pubQosPos;
@@ -789,6 +846,7 @@ string rsmqttPanelFormText()
                 "txtTrust",       "text",        trust,
                 "txtKeyStore",    "text",        keyStore,
                 "txtKey",         "text",        key,
+                "txtKeyPassword", "text",        keyPassword,
                 "chkVerify",      "state", 0,    verify,
                 "txtWillTopic",   "text",        willTopic,
                 "txtWillPayload", "text",        willPayload,
@@ -801,7 +859,8 @@ string rsmqttPanelFormText()
                 "txtSpbHost2",    "text",        spb2,
                 "txtOptions",     "text",        options);
   return drv + "\t" + active + "\t" + uri + "\t" + uris + "\t" + clientId + "\t" + versionPos + "\t" + keepAlive +
-         "\t" + clean + "\t" + user + "\t" + password + "\t" + trust + "\t" + keyStore + "\t" + key + "\t" + verify +
+         "\t" + clean + "\t" + user + "\t" + password + "\t" + trust + "\t" + keyStore + "\t" + key +
+         "\t" + keyPassword + "\t" + verify +
          "\t" + willTopic + "\t" + willPayload + "\t" + willQosPos + "\t" + willRetain + "\t" + subQosPos +
          "\t" + pubQosPos + "\t" + pubRetain + "\t" + spb1 + "\t" + spb2 + "\t" + options;
 }
@@ -989,6 +1048,7 @@ void rsmqttPanelClear(string name = "")
                 "txtTrust",       "text",        "",
                 "txtKeyStore",    "text",        "",
                 "txtKey",         "text",        "",
+                "txtKeyPassword", "text",        "",
                 "chkVerify",      "state", 0,    TRUE,
                 "txtWillTopic",   "text",        "",
                 "txtWillPayload", "text",        "",
@@ -1014,8 +1074,8 @@ void rsmqttPanelShow(string broker)
     rsmqttPanelClear(broker);
     return;
   }
-  // the Sparkplug host ids have their own fields
-  string spb1, spb2;
+  // the Sparkplug host ids and the key password have their own fields
+  string spb1, spb2, keyPassword;
   dyn_string opts, stored = c["Options"];
   for (int i = 1; i <= dynlen(stored); i++)
   {
@@ -1024,6 +1084,8 @@ void rsmqttPanelShow(string broker)
       spb1 = rsmqttPanelOptValue(o);
     else if ( rsmqttPanelOptName(o) == RSMQTT_OPT_SPB_HOST2 )
       spb2 = rsmqttPanelOptValue(o);
+    else if ( rsmqttPanelIsKeyPasswordOpt(rsmqttPanelOptName(o)) )
+      keyPassword = rsmqttPanelOptValue(o);
     else
       dynAppend(opts, o);
   }
@@ -1042,6 +1104,7 @@ void rsmqttPanelShow(string broker)
                 "txtTrust",       "text",        c["TlsTrustStore"],
                 "txtKeyStore",    "text",        c["TlsKeyStore"],
                 "txtKey",         "text",        c["TlsPrivateKey"],
+                "txtKeyPassword", "text",        keyPassword != "" ? RSMQTT_PASSWORD_MASK : "",
                 "chkVerify",      "state", 0,    c["TlsVerify"],
                 "txtWillTopic",   "text",        c["WillTopic"],
                 "txtWillPayload", "text",        c["WillPayload"],
@@ -1095,7 +1158,7 @@ void rsmqttPanelMessage(string text, bool error)
 /** Validates and saves the form; returns 0 on success. */
 int rsmqttPanelSave()
 {
-  string broker, uri, uris, clientId, keepAlive, user, password, trust, keyStore, key,
+  string broker, uri, uris, clientId, keepAlive, user, password, trust, keyStore, key, keyPassword,
          willTopic, willPayload, options, drvText, spb1, spb2, copyFrom;
   bool active, clean, verify, willRetain, pubRetain;
   int versionPos, willQosPos, subQosPos, pubQosPos;
@@ -1114,6 +1177,7 @@ int rsmqttPanelSave()
                 "txtTrust",       "text",        trust,
                 "txtKeyStore",    "text",        keyStore,
                 "txtKey",         "text",        key,
+                "txtKeyPassword", "text",        keyPassword,
                 "chkVerify",      "state", 0,    verify,
                 "txtWillTopic",   "text",        willTopic,
                 "txtWillPayload", "text",        willPayload,
@@ -1188,6 +1252,12 @@ int rsmqttPanelSave()
                                  "Put the Sparkplug host id into the Sparkplug fields, not into the options."), TRUE);
       return -1;
     }
+    if ( rsmqttPanelIsKeyPasswordOpt(n) )
+    {
+      rsmqttPanelMessage(rsmqttT("Das Passwort des Schlüssels gehört in sein Feld bei TLS, nicht in die Optionen.",
+                                 "Put the key password into its TLS field, not into the options."), TRUE);
+      return -1;
+    }
   }
   if ( spb1 != "" ) dynAppend(opts, "sparkplug.hostId=" + spb1);
   if ( spb2 != "" ) dynAppend(opts, "redu.sparkplug.hostId=" + spb2);
@@ -1199,6 +1269,20 @@ int rsmqttPanelSave()
     rsmqttPanelMessage(rsmqttT("Bitte das Passwort neu eingeben.", "Please enter the password again."), TRUE);
     return -1;
   }
+  // the key password likewise; it is an entry of Config.Options
+  if ( keyPassword == RSMQTT_PASSWORD_MASK )
+  {
+    string keep = rsmqttPanelStoredKeyPasswordOpt(isNew ? copyFrom : broker);
+    if ( keep == "" )
+    {
+      rsmqttPanelMessage(rsmqttT("Bitte das Passwort des Schlüssels neu eingeben.",
+                                 "Please enter the key password again."), TRUE);
+      return -1;
+    }
+    dynAppend(opts, keep);
+  }
+  else if ( keyPassword != "" )
+    dynAppend(opts, RSMQTT_OPT_KEY_PASSWORD + "=" + keyPassword);  // encrypted by rsmqttSetBrokerConfig
 
   mapping cfg = makeMapping(
     "Active",        active,
@@ -1244,9 +1328,10 @@ int rsmqttPanelSave()
                   "cmbBroker", "text",  broker);
     rsmqttPanelUpdateTable();
   }
-  setMultiValue("txtPassword", "text", password != "" ? RSMQTT_PASSWORD_MASK : "",
-                "txtSpbHost",  "text", spb1,
-                "txtSpbHost2", "text", spb2);
+  setMultiValue("txtPassword",    "text", password != "" ? RSMQTT_PASSWORD_MASK : "",
+                "txtKeyPassword", "text", keyPassword != "" ? RSMQTT_PASSWORD_MASK : "",
+                "txtSpbHost",     "text", spb1,
+                "txtSpbHost2",    "text", spb2);
   rsmqttPanelSetClean(broker);
   rsmqttPanelMessage((isNew ? rsmqttT("Broker angelegt", "Broker created") : rsmqttT("Gespeichert", "Saved")) +
                      rsmqttT(" - Treiber " + drv + " übernimmt ihn jetzt.", " - driver " + drv + " applies it now."), FALSE);

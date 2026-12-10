@@ -76,7 +76,7 @@ pub type Reveal<'a> = dyn FnMut(&str) -> Result<String, String> + 'a;
 
 /// Options whose value may be encrypted with `_DriverSecurity.PublicKey`.
 pub fn is_secret_option(name: &str) -> bool {
-    matches!(normalize_name(name).as_str(), "password" | "auth.data")
+    matches!(normalize_name(name).as_str(), "password" | "auth.data" | "ssl.privatekeypassword")
 }
 
 fn is_spb_host_id(name: &str) -> bool {
@@ -414,6 +414,7 @@ mod tests {
         assert_eq!(s.options.max_buffered_messages, Some(10000));
         assert_eq!((s.subscribe_qos, s.publish_qos, s.publish_retain, s.reconnect_interval_ms), (1, 1, false, 10_000));
         assert!(is_secret_option("Password") && is_secret_option(" pass_word ") && !is_secret_option("username"));
+        assert!(is_secret_option("ssl.privateKeyPassword") && is_secret_option("tls_private_key_password"));
     }
 
     #[test]
@@ -515,13 +516,19 @@ mod tests {
         let mut s = Settings::new("p", 1);
         let c = BrokerConfig {
             password: "a".into(),
-            options: vec!["Pass_Word=b".into(), "redu.password=c".into(), "username=u".into()],
+            options: vec![
+                "Pass_Word=b".into(),
+                "redu.password=c".into(),
+                "username=u".into(),
+                "tls.privateKeyPassword=k".into(),
+            ],
             ..cfg("tcp://x")
         };
         s.apply_broker_config(&c, false, &mut reveal).unwrap();
         assert_eq!(s.options.password.as_deref(), Some(&b"plain-b"[..]));
+        assert_eq!(s.options.ssl.private_key_password.as_deref(), Some("plain-k"));
         // host 1 only checks redu.<option>: nothing to decrypt
-        assert_eq!(*seen.borrow(), ["a", "b"]);
+        assert_eq!(*seen.borrow(), ["a", "b", "k"]);
         s.apply_broker_config(&c, true, &mut reveal).unwrap();
         assert_eq!(s.options.password.as_deref(), Some(&b"plain-c"[..]));
 

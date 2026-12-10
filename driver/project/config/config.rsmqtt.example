@@ -59,6 +59,8 @@ ssl.trustStore = "C:/WinCC_OA_Proj/myproj/config/certs/ca.pem"
 # client certificate (mutual TLS)
 ssl.keyStore = "C:/WinCC_OA_Proj/myproj/config/certs/client.pem"
 ssl.privateKey = "C:/WinCC_OA_Proj/myproj/config/certs/client.key"
+# password of an encrypted key (ENCRYPTED PRIVATE KEY); plain or rsmqttEncryptPassword("...")
+# ssl.privateKeyPassword = "<encrypted hex>"
 # also check the host name
 ssl.verify = 1
 # keep QoS 1/2 in-flight messages across restarts, in <project>/data/rsmqtt
