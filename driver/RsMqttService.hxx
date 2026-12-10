@@ -1,7 +1,8 @@
 // RsMqttService.hxx - Manager Service API (MSA) of the driver.
 //
-// The driver hosts the vRPC service "RsMqtt" as a manager-specific service
-// (DRIVER_MAN, -num), so any CTRL manager can subscribe to MQTT topics and
+// The driver hosts the vRPC service "RsMqtt<num>" as a global service (in a
+// redundant project MSA routes calls to both servers, only the active driver
+// answers), so any CTRL manager can subscribe to MQTT topics and
 // publish through the driver's broker connections. rsmqttService.ctl wraps
 // it in rsmqttTopicConnect() / rsmqttTopicDisconnect() / rsmqttPublish().
 //

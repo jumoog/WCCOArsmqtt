@@ -1,5 +1,5 @@
 // rsmqttService.ctl - MQTT topics in CTRL through the Manager Service API
-// (MSA) of the WCCOArsmqtt driver: the driver hosts the vRPC service "RsMqtt"
+// (MSA) of the WCCOArsmqtt driver: the driver hosts the vRPC service "RsMqtt<num>"
 // and uses its broker connections for it, no datapoints are needed.
 //
 //   #uses "rsmqttService"
@@ -186,7 +186,9 @@ int _rsmqttServiceCall(int driverNum, string method, mapping req, anytype &resp,
   }
 }
 
-/** One stub per driver number, shared by all calls of the manager. */
+/** One stub per driver number, shared by all calls of the manager. The driver
+  hosts the global service "RsMqtt<driver number>": in a redundant project
+  MSA routes the calls to the driver of the active server. */
 shared_ptr<VrpcStub> _rsmqttStub(int driverNum)
 {
   synchronized(g_rsmqttStubs)
@@ -194,7 +196,8 @@ shared_ptr<VrpcStub> _rsmqttStub(int driverNum)
     if ( !mappingHasKey(g_rsmqttStubs, driverNum) )
     {
       VrpcStubOptions options = VrpcStubOptions();
-      options.withManagerSpecificService(DRIVER_MAN, driverNum);
+      options.withGlobalService();
+      options.setServiceNameSuffix((string) driverNum);
       shared_ptr<VrpcStub> stub = new VrpcStub(RSMQTT_SERVICE, options);
       stub.setThrowExceptionOnError(FALSE);
       g_rsmqttStubs[driverNum] = stub;

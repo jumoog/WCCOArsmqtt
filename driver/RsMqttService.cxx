@@ -143,6 +143,50 @@ namespace
 
 std::shared_ptr<RsMqttService> RsMqttService::self;
 
+namespace
+{
+  // MSA counts only some manager types as redundant; for a driver it uses the
+  // non-redundant datapoint layout (type _MSA), while the system keeps the DP
+  // of a global service as _MSA_Redu in a redundant project.
+  class GlobalServiceOptions : public vrpc::ServiceOptions
+  {
+  public:
+    bool isRedundantManager() const override { return RsMqttRedu::isRedundant(); }
+  };
+
+  // MSA hands every call of the global service to the drivers of both
+  // servers and the client takes the first answer: the passive driver does
+  // not answer (and does nothing), so the active one's answer counts.
+  bool passive()
+  {
+    return RsMqttRedu::isRedundant() && DrvResources::getDisableCommands();
+  }
+
+  msa::VrpcUnaryMethodAsyncDelegate activeOnly(msa::VrpcUnaryMethodSyncDelegate func)
+  {
+    return [func](std::shared_ptr<vrpc::ServerContext> ctx, const Variable *req,
+                  std::shared_ptr<vrpc::FunctionResponseSender> sender)
+    {
+      if ( passive() )
+        return;
+      Variable *resp = nullptr;
+      vrpc::Status st = func(std::move(ctx), req, resp);
+      sender->sendResponse(st, resp);
+      delete resp;
+    };
+  }
+
+  msa::VrpcUnaryMethodAsyncDelegate activeOnly(msa::VrpcUnaryMethodAsyncDelegate func)
+  {
+    return [func](std::shared_ptr<vrpc::ServerContext> ctx, const Variable *req,
+                  std::shared_ptr<vrpc::FunctionResponseSender> sender)
+    {
+      if ( !passive() )
+        func(std::move(ctx), req, std::move(sender));
+    };
+  }
+}
+
 //--------------------------------------------------------------------------------
 
 RsMqttService::RsMqttService()
@@ -158,11 +202,11 @@ RsMqttService::RsMqttService()
   statePath = (std::filesystem::path((const char *) Resources::getDataDir()) / "rsmqtt" / file).string();
   loadState();
 
-  registerFunction("Subscribe",   msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::subscribe, this, _1, _2, _3)));
-  registerFunction("Unsubscribe", msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::unsubscribe, this, _1, _2, _3)));
-  registerFunction("Renew",       msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::renew, this, _1, _2, _3)));
-  registerFunction("Publish",     msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::publish, this, _1, _2, _3)));
-  registerFunction("Receive",     msa::VrpcUnaryMethodAsyncDelegate(std::bind(&RsMqttService::receive, this, _1, _2, _3)));
+  registerFunction("Subscribe",   activeOnly(msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::subscribe, this, _1, _2, _3))));
+  registerFunction("Unsubscribe", activeOnly(msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::unsubscribe, this, _1, _2, _3))));
+  registerFunction("Renew",       activeOnly(msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::renew, this, _1, _2, _3))));
+  registerFunction("Publish",     activeOnly(msa::VrpcUnaryMethodSyncDelegate(std::bind(&RsMqttService::publish, this, _1, _2, _3))));
+  registerFunction("Receive",     activeOnly(msa::VrpcUnaryMethodAsyncDelegate(std::bind(&RsMqttService::receive, this, _1, _2, _3))));
 }
 
 void RsMqttService::start()
@@ -171,8 +215,11 @@ void RsMqttService::start()
     return;
   self = std::make_shared<RsMqttService>();
 
-  vrpc::ServiceOptions options;
-  options.withManagerSpecificService();  // this driver: DRIVER_MAN, -num
+  // a global service "RsMqtt<num>": in a redundant project MSA routes the
+  // calls to the active server's driver (_MSA_Redu), so clients name no replica
+  GlobalServiceOptions options;
+  options.withGlobalService();
+  options.setServiceNameSuffix(std::to_string((int) Resources::getManNum()).c_str());
 
   container = std::make_unique<vrpc::ServiceContainer>();
   container->registerService(self, options);

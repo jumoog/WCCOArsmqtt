@@ -292,7 +292,7 @@ In a redundant project the driver works like the WinCC OA drivers:
 
 ### CTRL callbacks for topics (Manager Service API)
 
-The driver hosts the vRPC service `RsMqtt` of the WinCC OA 3.21 Manager Service API (MSA), as a manager-specific service of `WCCOArsmqtt -num <n>`. With [rsmqttService.ctl](driver/project/scripts/libs/rsmqttService.ctl) any CTRL manager can have a function called for the messages of a topic, and publish, over the driver's broker connections and without datapoints:
+The driver hosts the vRPC service `RsMqtt` of the WinCC OA 3.21 Manager Service API (MSA), as the global service `RsMqtt<n>` of `WCCOArsmqtt -num <n>` (MSA creates its datapoint `_MSA_rsmqtt<n>`). With [rsmqttService.ctl](driver/project/scripts/libs/rsmqttService.ctl) any CTRL manager can have a function called for the messages of a topic, and publish, over the driver's broker connections and without datapoints:
 
 ```
 #uses "rsmqttService"
@@ -324,7 +324,7 @@ Notes:
 
 - Overlapping filters on one broker (e.g. `a/#` and `a/b`, also an address and a callback) make brokers like mosquitto send a message once per filter, back to back. Callbacks get it once: the driver skips identical messages (topic, payload, retained flag) that follow within 100 ms, up to the number of the broker's filters that match the topic; the same value published again later is a new message, also with brokers that send only one copy. `$share/` filters are not counted (the broker may or may not send them a copy), so a callback overlapping a shared subscription can see a message twice. Addresses still get every copy.
 - Any CTRL manager of the system can publish to every broker of the driver this way. `serviceApi = 0` in the `[rsmqtt]` section turns the service off.
-- Redundancy: both drivers register the service; which host's driver answers is up to MSA. If NotFound answers repeat (e.g. calls reaching different drivers), the library waits 2 s between attempts. Not tested in a redundant system.
+- Redundancy: calls go to the driver of the active server, from either server (only the active driver answers). After a switchover, subscriptions move to the new active server's driver by themselves. Messages that the old driver had received but not yet delivered at the moment of the switch can be lost.
 - Functions defined in an `evalScript()` script (such as the WinCC OA MCP `ctrl-eval`) cannot be callbacks; put them in a library.
 
 [tests/winccoa/service_demo.ctl](tests/winccoa/service_demo.ctl) is a small example to run as a CTRL manager (`WCCOActrl -num 97 service_demo.ctl`, copied to the project's `scripts`): it subscribes to `plant:demo/#`, logs every message, answers it on `demo_ack/<rest>` and publishes a counter on `demo/tick` every 5 s. A second subscription on `demo_q2/#` with QoS 2 checks every 5 s that its own numbered QoS 2 messages arrive once, in order and with `qos` 2 (`service_demo: QoS 2 PASS` in the manager's log).
