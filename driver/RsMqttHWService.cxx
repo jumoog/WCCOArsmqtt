@@ -414,7 +414,7 @@ void RsMqttHWService::handleEvents(RsMqttConnection &conn)
       case rsmqtt::EventType::ConnectionLost:
         conn.connected = false;
         // the reason if the library has one (e.g. a refused SCRAM signature)
-        conn.lastError = ev->text().empty() ? std::string("connection lost") : "connection lost: " + std::string(ev->text());
+        conn.lastError = ev->text().empty() ? std::string("connection lost") : std::string(ev->text());
         log(ErrClass::PRIO_WARNING, "workProc", "[" + conn.name + "] " + conn.lastError);
         pushState(conn);
         sparkplugOffline(conn);
