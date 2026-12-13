@@ -5,9 +5,10 @@
 #
 # The WinCC OA packages are not part of the repository: pass their folder
 # (the Debian download with codemeter-lite_*.deb, WinCCOA-3.21.*-*.deb) as the
-# build context "oa-packages":
+# build context "oa-packages", and the WCCOArsDriver repository (generic
+# driver parts, next to this one) as "wccoars":
 #
-#   docker build -f docker/Dockerfile --build-context oa-packages=<folder> -t rsmqtt-winccoa .
+#   docker build -f docker/Dockerfile --build-context oa-packages=<folder> --build-context wccoars=../WCCOArsDriver -t rsmqtt-winccoa .
 #
 # or use docker/compose.yaml (OA_PACKAGES=<folder>).
 
@@ -68,7 +69,16 @@ RUN curl -sSfL --retry 3 -o /tmp/rustup-init \
  && /tmp/rustup-init -y --profile minimal --default-toolchain stable --no-modify-path \
  && rm /tmp/rustup-init
 
-WORKDIR /src
+# the repositories side by side, as the cargo path and WCCOARS_ROOT expect
+WORKDIR /src/WCCOArsDriver
+COPY --from=wccoars Cargo.toml ./
+COPY --from=wccoars src src
+COPY --from=wccoars examples examples
+COPY --from=wccoars include include
+COPY --from=wccoars cpp cpp
+COPY --from=wccoars cmake cmake
+
+WORKDIR /src/rust_mqtt
 COPY Cargo.toml Cargo.lock ./
 COPY crates crates
 COPY driver driver
@@ -76,7 +86,7 @@ COPY driver driver
 ENV API_ROOT=/opt/WinCC_OA/3.21/api
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/src/target \
+    --mount=type=cache,target=/src/rust_mqtt/target \
     cmake -S driver -B /tmp/build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
  && cmake --build /tmp/build -j "$(nproc)" \
  && cmake --install /tmp/build --prefix /out

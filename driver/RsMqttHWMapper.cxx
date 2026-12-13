@@ -1,9 +1,9 @@
 #include "RsMqttHWMapper.hxx"
 #include "RsMqttConnections.hxx"
-#include "RsMqttTrans.hxx"
 
-#include <DpElement.hxx>
-#include <DynVar.hxx>
+#include <WccoarsHW.hxx>
+#include <WccoarsPayloadTrans.hxx>
+
 #include <ErrHdl.hxx>
 #include <HWObject.hxx>
 #include <Manager.hxx>
@@ -17,20 +17,8 @@ static void addrError(const CharString &text)
                 "RsMqttHWMapper", "addDpPa", text);
 }
 
-// dyn_string, dyn_int, dyn_float, ... DPEs get a dyn transformation
-static bool isDynElement(const DpIdentifier &dpId)
-{
-  DpElementType et;
-  if ( !Manager::getElementType(dpId, et) )
-    return false;
-  VariableType vt = DpElement::getVariableType(et);
-  return vt != NOTYPE_VAR && DynVar::getItemType(vt) != NOTYPE_VAR;
-}
-
-static bool isInput(const PeriphAddr *confPtr)
-{
-  return !confPtr->isOnlyOutput() && !confPtr->isAlert();
-}
+using wccoars::isDynElement;  // dyn_string, dyn_int, dyn_float, ... DPEs get a dyn transformation
+using wccoars::isInput;
 
 //--------------------------------------------------------------------------------
 
@@ -39,14 +27,14 @@ PVSSboolean RsMqttHWMapper::addDpPa(DpIdentifier &dpId, PeriphAddr *confPtr)
   const std::string name((const char *) confPtr->getName());
   DEBUG_DRV_USR1("addDpPa " << name.c_str() << " datatype " << (int) confPtr->getTransformationType());
 
-  if ( !RsMqttTrans::isSupported(confPtr->getTransformationType()) )
+  if ( !wccoars::PayloadTrans::isSupported(confPtr->getTransformationType()) )
   {
     addrError(CharString("address '") + name.c_str() + "': unsupported transformation type " +
               CharString((int) confPtr->getTransformationType()) + " (use 1000..1008)");
     return addFailed(dpId, confPtr, HWMapDpPa::TransformationError);
   }
   bool dyn = isDynElement(dpId);  // every data type works for dyn elements too
-  confPtr->setTransform(new RsMqttTrans(confPtr->getTransformationType(), dyn));
+  confPtr->setTransform(new wccoars::PayloadTrans(confPtr->getTransformationType(), dyn));
 
   RsMqttAddress addr;
   std::string err;

@@ -27,10 +27,6 @@ class RsMqttHWService : public HWService
     void reconfigure(RsMqttConnection &conn);
     void connect(RsMqttConnection &conn);
     void handleEvents(RsMqttConnection &conn);
-    /// periphTime: the value carries its own time (ts=), else `time` is the receive time
-    /// validity: 0 leaves the invalid bit alone, 1 clears it, 2 sets it
-    void deliver(const char *address, std::string_view payload, const TimeVar &time = TimeVar(),
-                 bool periphTime = false, int validity = 0);
     /// Carries out what the router returned: warnings, subscriptions and
     /// messages to publish, values for the addresses (`payload`: the message
     /// for deliveries without a value of their own).

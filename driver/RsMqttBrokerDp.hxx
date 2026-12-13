@@ -6,8 +6,13 @@
 //
 // DPT _RsMqttBroker (one DP per broker, name "_RsMqtt_<broker>")
 //
-// Redundancy: on host 2 both DPs carry "_2" (_RsMqttDriver_3_2,
-// _RsMqtt_<broker>_2), see RsMqttRedu.hxx.
+// Redundancy (wccoars::redu, WccoarsRedu.hxx of WCCOArsDriver): on host 2
+// both DPs carry "_2" (_RsMqttDriver_3_2, _RsMqtt_<broker>_2); the broker
+// names in Brokers stay the same. Config, Command and Brokers are written to
+// the host-1 DPs, the event manager copies them (config.redu). Host 2 appends
+// "_2" to the client id; "redu.<option>=<value>" (Config.Options or the
+// config file) applies to host 2 only, e.g. redu.serverURI or redu.clientId
+// (then without the "_2").
 //   Config.*   [in]  connection settings, see rsmqtt_types.asc
 //   Command.Reconnect   [in]  TRUE: drop and re-open the connection
 //   State.*    [out] ConnState, LastError, ServerURI, ClientId, MessagesIn/Out

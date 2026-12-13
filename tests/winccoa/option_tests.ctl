@@ -731,7 +731,7 @@ string pattern(int n)
 }
 
 /** Plain string and blob outputs of many sizes up to maxPayload (the length prefix
-    of RsMqttTrans::toPeriph has bytes >= 0x80 for most sizes). */
+    of wccoars::PayloadTrans::toPeriph has bytes >= 0x80 for most sizes). */
 void payload()
 {
   ensurePayloadDp();

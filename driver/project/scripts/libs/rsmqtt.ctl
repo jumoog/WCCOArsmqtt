@@ -20,7 +20,7 @@
 // _address.._drv_ident of rsmqtt addresses
 const string RSMQTT_DRV_IDENT = "RSMQTT";
 
-// _address.._datatype values (see RsMqttTransformationType.hxx)
+// _address.._datatype values (wccoars::PayloadType, cpp/WccoarsPayloadTrans.hxx of WCCOArsDriver)
 const int RSMQTT_STRING = 1001;
 const int RSMQTT_INT32  = 1002;
 const int RSMQTT_UINT32 = 1003;

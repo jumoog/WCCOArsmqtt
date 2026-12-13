@@ -1,15 +1,16 @@
 /*
  * rsmqtt_wincc.h - C ABI of rsmqtt-wincc: the WinCC OA driver logic of rsmqtt
- * that does not need the WinCC OA API (address syntax, JSON paths, Sparkplug B
- * host application, redundancy names, connection settings). Implemented in Rust
+ * that does not need the WinCC OA API (address syntax, Sparkplug B host
+ * application, connection settings, message routing). Implemented in Rust
  * (crates/rsmqtt-wincc); the static library rsmqtt_wincc.lib also contains
- * the rsmqtt client ABI (rsmqtt.h).
+ * the rsmqtt client ABI (rsmqtt.h) and the wccoars ABI (wccoars.h of the
+ * WCCOArsDriver repository: JSON paths, redundancy names, payload values).
  *
- * Conventions:
+ * Conventions: those of wccoars.h
  *   - names: NUL-terminated strings; payloads and values: (pointer, length)
- *   - rsmqtt_wincc_buf results are owned by the caller: rsmqtt_wincc_buf_free()
+ *   - wccoars_buf results are owned by the caller: wccoars_buf_free()
  *   - results kept in a handle stay valid until the next call that changes it
- *   - failures return -1 / NULL; rsmqtt_wincc_last_error() says why
+ *   - failures return -1 / NULL; wccoars_last_error() says why
  *
  * C++: include rsmqtt_wincc.hpp instead.
  */
@@ -17,6 +18,7 @@
 #define RSMQTT_WINCC_H
 
 #include "rsmqtt.h"
+#include "wccoars.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -24,15 +26,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct rsmqtt_wincc_buf
-{
-  char  *data;  /* not NUL-terminated */
-  size_t len;
-} rsmqtt_wincc_buf;
-
-void        rsmqtt_wincc_buf_free(rsmqtt_wincc_buf buf);
-const char *rsmqtt_wincc_last_error(void);
 
 /* ------------------------------------------------------------- addresses */
 
@@ -68,64 +61,6 @@ const char *rsmqtt_wincc_address_text(const rsmqtt_wincc_address *a, int field);
 int         rsmqtt_wincc_address_int(const rsmqtt_wincc_address *a, int field);
 int         rsmqtt_wincc_topic_matches(const char *filter, const char *topic);
 int         rsmqtt_wincc_is_wildcard_filter(const char *filter);
-
-/* ------------------------------------------------------------------ JSON */
-
-enum  /* value kinds */
-{
-  RSMQTT_WINCC_JSON_STRING = 0,
-  RSMQTT_WINCC_JSON_NUMBER = 1,
-  RSMQTT_WINCC_JSON_BOOL   = 2,
-  RSMQTT_WINCC_JSON_NULL   = 3,
-  RSMQTT_WINCC_JSON_OBJECT = 4,
-  RSMQTT_WINCC_JSON_ARRAY  = 5
-};
-
-enum  /* lookup results */
-{
-  RSMQTT_WINCC_FOUND     = 0,
-  RSMQTT_WINCC_MISSING   = 1,
-  RSMQTT_WINCC_NOT_JSON  = 2
-};
-
-typedef struct RsmqttWinccExtractor rsmqtt_wincc_extractor;
-
-rsmqtt_wincc_extractor *rsmqtt_wincc_extractor_new(void);
-void        rsmqtt_wincc_extractor_free(rsmqtt_wincc_extractor *x);
-void        rsmqtt_wincc_extractor_clear(rsmqtt_wincc_extractor *x);
-int         rsmqtt_wincc_extractor_add(rsmqtt_wincc_extractor *x, const char *path, size_t len);
-int         rsmqtt_wincc_extractor_size(const rsmqtt_wincc_extractor *x);
-void        rsmqtt_wincc_extractor_run(rsmqtt_wincc_extractor *x, const char *doc, size_t len);
-int         rsmqtt_wincc_extractor_result(const rsmqtt_wincc_extractor *x, int id, int *kind,
-                                          const char **text, size_t *len);
-const char *rsmqtt_wincc_extractor_error(const rsmqtt_wincc_extractor *x);
-
-int rsmqtt_wincc_json_path_string(const char *path, size_t len, rsmqtt_wincc_buf *out);
-int rsmqtt_wincc_json_quote(const char *text, size_t len, rsmqtt_wincc_buf *out);
-int rsmqtt_wincc_json_build(size_t n, const char *const *paths, const size_t *path_lens,
-                            const char *const *values, const size_t *value_lens, rsmqtt_wincc_buf *out);
-int rsmqtt_wincc_json_parse_time(int kind, const char *text, size_t len, int64_t *ms);
-int rsmqtt_wincc_json_iso_time(int64_t ms, rsmqtt_wincc_buf *out);
-
-typedef struct RsmqttWinccItems rsmqtt_wincc_items;
-
-rsmqtt_wincc_items *rsmqtt_wincc_dyn_items(const char *payload, size_t len);
-size_t rsmqtt_wincc_items_count(const rsmqtt_wincc_items *items);
-int    rsmqtt_wincc_items_get(const rsmqtt_wincc_items *items, size_t i, const char **text, size_t *len);
-void   rsmqtt_wincc_items_free(rsmqtt_wincc_items *items);
-/* dyn_blob: items are base64 strings in JSON (src/json.rs, dyn_blob_items); the payload of a list
-   (rsmqtt_wincc_blob_list_new / _add, freed with rsmqtt_wincc_items_free) is a JSON array of them */
-rsmqtt_wincc_items *rsmqtt_wincc_dyn_blob_items(const char *payload, size_t len);
-rsmqtt_wincc_items *rsmqtt_wincc_blob_list_new(void);
-void   rsmqtt_wincc_blob_list_add(rsmqtt_wincc_items *list, const char *data, size_t len);
-int    rsmqtt_wincc_dyn_blob_payload(const rsmqtt_wincc_items *list, rsmqtt_wincc_buf *out);
-
-/* ------------------------------------------------------------ redundancy */
-
-int rsmqtt_wincc_redu_for_host(const char *base, int host2, rsmqtt_wincc_buf *out);
-int rsmqtt_wincc_redu_ends_with_suffix(const char *name);
-int rsmqtt_wincc_redu_split_option(const char *name, rsmqtt_wincc_buf *option);
-int rsmqtt_wincc_redu_client_id(const char *client_id, int host2, int redu_given, rsmqtt_wincc_buf *out);
 
 /* ---------------------------------------------------- Sparkplug B (host) */
 
@@ -165,14 +100,14 @@ size_t      rsmqtt_wincc_spb_warning_count(const rsmqtt_wincc_spb_host *h);
 const char *rsmqtt_wincc_spb_warning_get(const rsmqtt_wincc_spb_host *h, size_t i);
 int         rsmqtt_wincc_spb_command(const rsmqtt_wincc_spb_host *h, const char *group, const char *node,
                                      const char *device, const char *metric, const char *value, size_t len,
-                                     int64_t now_ms, rsmqtt_wincc_buf *topic, rsmqtt_wincc_buf *payload);
+                                     int64_t now_ms, wccoars_buf *topic, wccoars_buf *payload);
 int         rsmqtt_wincc_spb_is_online(const rsmqtt_wincc_spb_host *h, const char *group, const char *node,
                                        const char *device);
 uint32_t    rsmqtt_wincc_spb_data_type(const rsmqtt_wincc_spb_host *h, const char *group, const char *node,
                                        const char *device, const char *metric);
-int         rsmqtt_wincc_spb_node_filter(const char *group, const char *node, rsmqtt_wincc_buf *out);
-int         rsmqtt_wincc_spb_state_topic(const char *host_id, rsmqtt_wincc_buf *out);
-int         rsmqtt_wincc_spb_state_payload(int online, int64_t timestamp_ms, rsmqtt_wincc_buf *out);
+int         rsmqtt_wincc_spb_node_filter(const char *group, const char *node, wccoars_buf *out);
+int         rsmqtt_wincc_spb_state_topic(const char *host_id, wccoars_buf *out);
+int         rsmqtt_wincc_spb_state_payload(int online, int64_t timestamp_ms, wccoars_buf *out);
 int         rsmqtt_wincc_spb_valid_id(const char *id);
 
 /* ----------------------------------------------- connection settings */
@@ -200,8 +135,8 @@ typedef struct rsmqtt_wincc_broker_config
 } rsmqtt_wincc_broker_config;
 
 /* Decrypts a stored password: 0 and *out = the plain text, or -1 and *out =
- * why it failed; *out is allocated with rsmqtt_wincc_buf_new(). */
-typedef int (*rsmqtt_wincc_reveal_fn)(void *ctx, const char *stored, size_t len, rsmqtt_wincc_buf *out);
+ * why it failed; *out is allocated with wccoars_buf_new(). */
+typedef int (*rsmqtt_wincc_reveal_fn)(void *ctx, const char *stored, size_t len, wccoars_buf *out);
 
 enum
 {
@@ -215,8 +150,6 @@ enum
 
 typedef struct RsmqttWinccSettings rsmqtt_wincc_settings;
 
-rsmqtt_wincc_buf rsmqtt_wincc_buf_new(const char *data, size_t len);
-
 rsmqtt_wincc_settings *rsmqtt_wincc_settings_new(const char *name, int man_num);
 void    rsmqtt_wincc_settings_free(rsmqtt_wincc_settings *s);
 int64_t rsmqtt_wincc_settings_get(const rsmqtt_wincc_settings *s, int field);
@@ -227,10 +160,10 @@ int     rsmqtt_wincc_settings_apply_redu_option(rsmqtt_wincc_settings *s, const 
                                                 size_t len, int host2);
 int     rsmqtt_wincc_settings_apply_broker_config(rsmqtt_wincc_settings *s, const rsmqtt_wincc_broker_config *cfg,
                                                   int host2, rsmqtt_wincc_reveal_fn reveal, void *ctx);
-int     rsmqtt_wincc_settings_spb_state_host(const rsmqtt_wincc_settings *s, int host2, rsmqtt_wincc_buf *out);
+int     rsmqtt_wincc_settings_spb_state_host(const rsmqtt_wincc_settings *s, int host2, wccoars_buf *out);
 /* free the options with rsmqtt_options_free(); NULL on error */
 rsmqtt_options *rsmqtt_wincc_settings_client_options(rsmqtt_wincc_settings *s, int host2, const char *data_dir,
-                                                     int64_t now_ms, rsmqtt_wincc_buf *warnings);
+                                                     int64_t now_ms, wccoars_buf *warnings);
 int     rsmqtt_wincc_is_secret_option(const char *name);
 
 /* ------------------------------------------------------- message router */
@@ -279,16 +212,16 @@ enum  /* rsmqtt_wincc_router_add */
 rsmqtt_wincc_router *rsmqtt_wincc_router_new(void);
 void   rsmqtt_wincc_router_free(rsmqtt_wincc_router *r);
 int    rsmqtt_wincc_router_add(rsmqtt_wincc_router *r, const char *full_address, int is_dyn, int input, int default_qos,
-                               rsmqtt_wincc_buf *filter);
-int    rsmqtt_wincc_router_remove(rsmqtt_wincc_router *r, const char *full_address, int input, rsmqtt_wincc_buf *filter);
+                               wccoars_buf *filter);
+int    rsmqtt_wincc_router_remove(rsmqtt_wincc_router *r, const char *full_address, int input, wccoars_buf *filter);
 /* subscriptions of the driver's MSA service, by id: add 1 = subscribe *filter, always (-1 invalid filter),
    remove 1 = unsubscribe *filter; _service: the ids the last message is for, *text: UTF-8 without NUL */
 int    rsmqtt_wincc_router_add_service(rsmqtt_wincc_router *r, uint64_t id, const char *filter, int qos,
-                                       rsmqtt_wincc_buf *subscribe);
-int    rsmqtt_wincc_router_remove_service(rsmqtt_wincc_router *r, uint64_t id, rsmqtt_wincc_buf *unsubscribe);
+                                       wccoars_buf *subscribe);
+int    rsmqtt_wincc_router_remove_service(rsmqtt_wincc_router *r, uint64_t id, wccoars_buf *unsubscribe);
 const uint64_t *rsmqtt_wincc_router_service(const rsmqtt_wincc_router *r, size_t *count, int *text);
 int    rsmqtt_wincc_router_filter(const rsmqtt_wincc_router *r, const char *filter, int *qos, int *flags);
-int    rsmqtt_wincc_router_filters(const rsmqtt_wincc_router *r, rsmqtt_wincc_buf *out);  /* each followed by NUL */
+int    rsmqtt_wincc_router_filters(const rsmqtt_wincc_router *r, wccoars_buf *out);  /* each followed by NUL */
 int    rsmqtt_wincc_router_has_addresses(const rsmqtt_wincc_router *r);
 void   rsmqtt_wincc_router_message(rsmqtt_wincc_router *r, const char *topic, const char *payload, size_t len,
                                    int64_t now_ms, const char *state_host, int64_t state_ts, int retained);
@@ -306,39 +239,24 @@ const char *rsmqtt_wincc_router_warning_get(const rsmqtt_wincc_router *r, size_t
 /* The message that writes `value` (payload text of data type value_type, 1001..1008) to an
  * output address; time_ms: the value's time (ts=); publish_qos / publish_retain: the defaults.
  * 0: publish it; 1: a merge address, the value waits for rsmqtt_wincc_router_flush;
- * -1 and rsmqtt_wincc_last_error() if it cannot be written. */
+ * -1 and wccoars_last_error() if it cannot be written. */
 int    rsmqtt_wincc_router_write(rsmqtt_wincc_router *r, const char *full_address, const char *value,
                                  size_t len, int value_type, int64_t time_ms, int64_t now_ms, int publish_qos,
-                                 int publish_retain, rsmqtt_wincc_buf *topic, rsmqtt_wincc_buf *payload, int *qos,
+                                 int publish_retain, wccoars_buf *topic, wccoars_buf *payload, int *qos,
                                  int *retain);
 /* the documents of the merge groups written since the last call, as publishes (errors as
  * warnings); call it after a batch of writes */
 void   rsmqtt_wincc_router_flush(rsmqtt_wincc_router *r, int publish_qos, int publish_retain);
 
-/* ---------------------------------------------------------------- values */
-
-/* the field of the value's type is set: i (int32, int64), u (uint32, uint64), f (float), b (bool) */
-typedef struct rsmqtt_wincc_number
-{
-  int64_t  i;
-  uint64_t u;
-  double   f;
-  int      b;
-} rsmqtt_wincc_number;
-
-/* A value of data type `type` (1002 int32 .. 1007 bool, _address.._datatype)
- * from payload text; json_string: the text came from a JSON string. */
-int rsmqtt_wincc_parse_number(int type, const char *text, size_t len, int json_string, rsmqtt_wincc_number *out);
-
 /* ---------------------------------------------------------------- service */
 
 /* Lines of the MSA service's state file (src/service.rs), without line end. */
-int rsmqtt_wincc_service_header(rsmqtt_wincc_buf *line);
+int rsmqtt_wincc_service_header(wccoars_buf *line);
 int rsmqtt_wincc_service_record(const char *id, int qos, int binary, const char *broker, const char *filter,
-                                rsmqtt_wincc_buf *line);
+                                wccoars_buf *line);
 /* 1 header, 2 subscription (*id, *qos, *binary, *broker, *filter), 0 not valid */
-int rsmqtt_wincc_service_parse(const char *line, size_t len, rsmqtt_wincc_buf *id, int *qos, int *binary,
-                               rsmqtt_wincc_buf *broker, rsmqtt_wincc_buf *filter);
+int rsmqtt_wincc_service_parse(const char *line, size_t len, wccoars_buf *id, int *qos, int *binary,
+                               wccoars_buf *broker, wccoars_buf *filter);
 
 #ifdef __cplusplus
 }

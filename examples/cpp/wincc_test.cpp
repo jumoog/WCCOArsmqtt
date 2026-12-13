@@ -1,6 +1,8 @@
-// Test of the rsmqtt-wincc C ABI through its C++ wrapper (rsmqtt_wincc.hpp).
-// The logic itself is tested in Rust (cargo test -p rsmqtt-wincc); this checks
-// that values, strings with NUL bytes, errors and handles cross the boundary.
+// Test of the rsmqtt-wincc C ABI through its C++ wrapper (rsmqtt_wincc.hpp),
+// and of the wccoars ABI (wccoars.hpp, WCCOArsDriver) that rsmqtt_wincc.lib
+// carries. The logic itself is tested in Rust (cargo test -p rsmqtt-wincc,
+// cargo test in WCCOArsDriver); this checks that values, strings with NUL
+// bytes, errors and handles cross the boundary.
 #include <rsmqtt_wincc.hpp>
 
 #include <cstring>
@@ -8,7 +10,7 @@
 #include <string>
 
 namespace W = rsmqtt::wincc;
-namespace J = rsmqtt::wincc::json;
+namespace J = wccoars::json;
 namespace S = rsmqtt::wincc::sparkplug;
 
 static int failures = 0;
@@ -80,10 +82,10 @@ int main()
   CHECK(!J::dynItems("[1, null]", items, err) && err.find("null") != std::string::npos);
 
   // redundancy names
-  CHECK(W::redu::forHost("_RsMqtt_plant", true) == "_RsMqtt_plant_2" && W::redu::endsWithSuffix("x_2"));
+  CHECK(wccoars::redu::forHost("_RsMqtt_plant", true) == "_RsMqtt_plant_2" && wccoars::redu::endsWithSuffix("x_2"));
   std::string opt;
-  CHECK(W::redu::splitReduOption("REDU.clientId", opt) && opt == "clientId" && !W::redu::splitReduOption("reduce", opt));
-  CHECK(W::redu::clientIdForHost("c", true, false) == "c_2");
+  CHECK(wccoars::redu::splitReduOption("REDU.clientId", opt) && opt == "clientId" && !wccoars::redu::splitReduOption("reduce", opt));
+  CHECK(wccoars::redu::clientIdForHost("c", true, false) == "c_2");
 
   // Sparkplug host
   S::Host h;
@@ -189,12 +191,12 @@ int main()
 
   // values: numbers and bool from payload text
   {
-    rsmqtt_wincc_number n{};
-    CHECK(W::values::parseNumber(1002, " \"12.0\" ", false, n, err) && n.i == 12);
-    CHECK(W::values::parseNumber(1005, "18446744073709551615", false, n, err) && n.u == UINT64_MAX);
-    CHECK(W::values::parseNumber(1006, "true", false, n, err) && n.f == 1.0);
-    CHECK(W::values::parseNumber(1007, "off", false, n, err) && n.b == 0);
-    CHECK(!W::values::parseNumber(1002, std::string("1\0", 2), false, n, err) && err.find("cannot convert") == 0);
+    wccoars_number n{};
+    CHECK(wccoars::values::parseNumber(1002, " \"12.0\" ", false, n, err) && n.i == 12);
+    CHECK(wccoars::values::parseNumber(1005, "18446744073709551615", false, n, err) && n.u == UINT64_MAX);
+    CHECK(wccoars::values::parseNumber(1006, "true", false, n, err) && n.f == 1.0);
+    CHECK(wccoars::values::parseNumber(1007, "off", false, n, err) && n.b == 0);
+    CHECK(!wccoars::values::parseNumber(1002, std::string("1\0", 2), false, n, err) && err.find("cannot convert") == 0);
   }
 
   if ( failures )

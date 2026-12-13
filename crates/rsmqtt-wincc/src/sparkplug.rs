@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 
 use srad_types::payload::{data_set, metric, DataSet, Message, Metric, Payload, Template};
 
-use crate::json;
+use wccoars::json;
 
 pub const NAMESPACE: &str = "spBv1.0";
 const REBIRTH_METRIC: &str = "Node Control/Rebirth";

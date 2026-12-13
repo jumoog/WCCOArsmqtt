@@ -13,7 +13,7 @@
 //! - `<connection>:$spb/<group>/<edge node>[/<device>];metric=<name>`
 //! - `<connection>:$spb/<group>/<edge node>[/<device>];online`
 
-use crate::json;
+use wccoars::json;
 use crate::sparkplug;
 
 #[derive(Debug, Clone, Default, PartialEq)]

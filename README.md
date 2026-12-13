@@ -7,6 +7,8 @@ Two parts:
 | **rsmqtt** library | [crates/rsmqtt](crates/rsmqtt) | MQTT client with a C ABI ([rsmqtt.h](crates/rsmqtt/include/rsmqtt.h)) and a header-only C++17 wrapper ([rsmqtt.hpp](crates/rsmqtt/include/rsmqtt.hpp)). Built on the pure-Rust Eclipse Paho client ([paho.mqtt.rust](https://github.com/eclipse-paho/paho.mqtt.rust), branch `v2`). No OpenSSL or Paho C DLLs, so it can't clash with the OpenSSL that ships with WinCC OA. |
 | **WCCOArsmqtt** driver | [driver](driver) | A WinCC OA 3.21 driver (ComDrv / `DrvManager`) that maps DPEs to MQTT topics through `_address` configs. Links rsmqtt statically. |
 
+The parts of the driver that any WinCC OA driver with Rust logic can use (JSON paths and dyn items, payload values, redundancy names and host, encrypted passwords, the payload `Transformation`, MSA service helpers, the CMake functions) live in the **WCCOArsDriver** repository, which must be checked out next to this one (`..\WCCOArsDriver`).
+
 ## Features (the Paho C `MQTTAsync` feature set)
 
 - MQTT 3.1, 3.1.1 and 5.0; QoS 0, 1 and 2, with session state carried over reconnects
@@ -52,7 +54,7 @@ while (auto ev = cli.poll()) {
 
 ## Building
 
-Requirements: Rust (MSVC target), Visual Studio with C++ tools, CMake, and the WinCC OA 3.21 API.
+Requirements: Rust (MSVC target), Visual Studio with C++ tools, CMake, the WinCC OA 3.21 API, and the WCCOArsDriver repository next to this one (e.g. `C:\Repos\WCCOArsDriver` beside `C:\Repos\rust_mqtt`): Cargo takes its crate `wccoars` by path, and the driver's CMake includes its `cmake/WCCOArsDriver.cmake` (another location: `-DWCCOARS_ROOT=<path>`).
 
 ```powershell
 cargo build --release -p rsmqtt-wincc
@@ -70,7 +72,7 @@ cmake -S driver -B driver/build -G "Visual Studio 18 2026" -A x64
 cmake --build driver/build --config RelWithDebInfo
 ```
 
-The driver's CMake runs `cargo build --release -p rsmqtt-wincc` on its own and links `target/release/rsmqtt_wincc.lib` (the client library alone is `cargo build --release -p rsmqtt`). The result is `driver/build/RelWithDebInfo/WCCOArsmqtt.exe`; copy it into the project's `bin` directory.
+The driver's CMake runs `cargo build --release -p rsmqtt-wincc` on its own and links `target/release/rsmqtt_wincc.lib`, which also carries the C ABIs of rsmqtt and wccoars (the client library alone is `cargo build --release -p rsmqtt`). The C++ core of WCCOArsDriver (`cpp/`) is compiled into the driver; for encrypted passwords it links the `libcrypto` of the WinCC OA installation (`-DWCCOARS_SYSTEM_OPENSSL=ON`: the one `find_package(OpenSSL)` finds). The result is `driver/build/RelWithDebInfo/WCCOArsmqtt.exe`; copy it into the project's `bin` directory.
 
 The pure-Rust Paho client (2.0) is not on crates.io yet, so Cargo fetches it from the Eclipse repository, pinned to one commit of its `v2` branch (see [crates/rsmqtt/Cargo.toml](crates/rsmqtt/Cargo.toml)); the first build needs network access. Until [eclipse-paho/paho.mqtt.rust#271](https://github.com/eclipse-paho/paho.mqtt.rust/pull/271) (encrypted private keys with rustls) is merged, the pin is a commit of the fork `jumoog/paho.mqtt.rust` instead; a `[patch]` then names that URL. To build against a local checkout of paho.mqtt.rust instead, e.g. next to this repository, create `.cargo/config.toml` (ignored by git):
 
@@ -354,7 +356,7 @@ Add a user in the dashboard (http://localhost:18868, admin / public: Access Cont
 
 ```powershell
 $env:RSMQTT_TEST_SCRAM_URI="tcp://localhost:18860"; $env:RSMQTT_TEST_SCRAM_USER="scramuser"; $env:RSMQTT_TEST_SCRAM_PASSWORD="<password>"; cargo test -p rsmqtt --test broker scram auth_callback
-``` `cargo test -p rsmqtt-wincc` tests the driver logic (addresses, JSON, dyn lists, redundancy names, Sparkplug decoding and commands, the state file of the MSA service) without a broker. [examples/cpp](examples/cpp) has a C++ publish/subscribe example and `wincc_test`, which checks that values, strings with NUL bytes, errors and handles cross the `rsmqtt_wincc` C ABI.
+``` `cargo test -p rsmqtt-wincc` tests the driver logic (addresses, JSON addresses and merges, Sparkplug decoding and commands, settings, routing, the state file of the MSA service) without a broker; JSON paths, dyn lists, payload values and redundancy names are tested in WCCOArsDriver (`cargo test` there). [examples/cpp](examples/cpp) has a C++ publish/subscribe example and `wincc_test`, which checks that values, strings with NUL bytes, errors and handles cross the `rsmqtt_wincc` and `wccoars` C ABIs.
 
 ### Connection option tests in WinCC OA
 
@@ -403,7 +405,7 @@ A redundant system needs a license, so the driver can act as a host of a redunda
 
 ### Test project in Docker
 
-[docker/](docker) runs the driver in a Linux test project (WinCC OA 3.21, based on the DemoApplication) with a mosquitto broker. The WinCC OA Debian packages are not in the repository; `OA_PACKAGES` names the folder of the Debian download.
+[docker/](docker) runs the driver in a Linux test project (WinCC OA 3.21, based on the DemoApplication) with a mosquitto broker. The WinCC OA Debian packages are not in the repository; `OA_PACKAGES` names the folder of the Debian download. The image build takes WCCOArsDriver from `..\WCCOArsDriver` (build context `wccoars`; another folder: `WCCOARS_ROOT`).
 
 ```powershell
 $env:OA_PACKAGES = "C:\Users\<you>\Downloads\WinCCOA-3.21.7-debian.x86_64"

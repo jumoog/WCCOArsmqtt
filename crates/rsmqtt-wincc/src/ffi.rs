@@ -1,94 +1,22 @@
 //! C ABI of rsmqtt-wincc (`include/rsmqtt_wincc.h`).
 //!
-//! Conventions:
-//! - strings in: `const char *` (NUL-terminated) for names, `(ptr, len)` for
-//!   payloads and values (they may contain NUL bytes);
-//! - owned results: `rsmqtt_wincc_buf`, freed with `rsmqtt_wincc_buf_free`;
-//! - results kept in a handle (address fields, extractor results, Sparkplug
-//!   updates) stay valid until the next call that changes that handle;
-//! - failures: -1 / NULL and `rsmqtt_wincc_last_error()`;
-//! - no panic crosses the boundary.
+//! The conventions and helpers are those of wccoars (WCCOArsDriver,
+//! `include/wccoars.h`): owned results are `wccoars_buf` (freed with
+//! `wccoars_buf_free`), failures return -1 / NULL and `wccoars_last_error()`
+//! says why, no panic crosses the boundary. Results kept in a handle
+//! (address fields, Sparkplug updates, router outcomes) stay valid until the
+//! next call that changes that handle. The JSON, redundancy name and value
+//! functions are wccoars' own (`wccoars_json_*`, `wccoars_redu_*`,
+//! `wccoars_parse_number`).
 
 #![allow(clippy::missing_safety_doc)]
 
-use std::cell::RefCell;
-use std::ffi::{c_char, c_int, c_void, CStr, CString};
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::ffi::{c_char, c_int, c_void, CString};
 use std::ptr;
 
-use crate::{address, json, redu, router, service, settings, sparkplug, values};
+use wccoars::ffi::{bytes, cstring, guard, put, take_buf, text, WccoarsBuf};
 
-thread_local! {
-    static LAST_ERROR: RefCell<CString> = RefCell::new(CString::default());
-}
-
-fn set_error(msg: &str) {
-    let c = CString::new(msg.replace('\0', " ")).unwrap_or_default();
-    LAST_ERROR.with(|e| *e.borrow_mut() = c);
-}
-
-/// The message of the last failed call of this thread ("" if none).
-#[no_mangle]
-pub extern "C" fn rsmqtt_wincc_last_error() -> *const c_char {
-    LAST_ERROR.with(|e| e.borrow().as_ptr())
-}
-
-fn guard<T, F: FnOnce() -> Result<T, String>>(fail: T, f: F) -> T {
-    match catch_unwind(AssertUnwindSafe(f)) {
-        Ok(Ok(v)) => v,
-        Ok(Err(e)) => {
-            set_error(&e);
-            fail
-        }
-        Err(_) => {
-            set_error("internal error (panic) in rsmqtt-wincc");
-            fail
-        }
-    }
-}
-
-unsafe fn bytes<'a>(p: *const c_char, len: usize) -> &'a [u8] {
-    if p.is_null() || len == 0 { &[] } else { std::slice::from_raw_parts(p as *const u8, len) }
-}
-
-unsafe fn text<'a>(p: *const c_char) -> std::borrow::Cow<'a, str> {
-    if p.is_null() { "".into() } else { CStr::from_ptr(p).to_string_lossy() }
-}
-
-fn cstring(s: &str) -> CString {
-    CString::new(s.replace('\0', " ")).unwrap_or_default()
-}
-
-//------------------------------------------------------------------------ buffers
-
-/// An owned byte buffer (not NUL-terminated); free with rsmqtt_wincc_buf_free.
-#[repr(C)]
-pub struct RsmqttWinccBuf {
-    pub data: *mut c_char,
-    pub len: usize,
-}
-
-fn buf(v: Vec<u8>) -> RsmqttWinccBuf {
-    let b = v.into_boxed_slice();
-    let len = b.len();
-    RsmqttWinccBuf { data: Box::into_raw(b) as *mut c_char, len }
-}
-
-unsafe fn put(out: *mut RsmqttWinccBuf, v: Vec<u8>) -> c_int {
-    if out.is_null() {
-        set_error("null output buffer");
-        return -1;
-    }
-    *out = buf(v);
-    0
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_buf_free(b: RsmqttWinccBuf) {
-    if !b.data.is_null() {
-        drop(Box::from_raw(ptr::slice_from_raw_parts_mut(b.data as *mut u8, b.len)));
-    }
-}
+use crate::{address, router, service, settings, sparkplug};
 
 //------------------------------------------------------------------------ address
 
@@ -115,7 +43,7 @@ pub const ADDR_HAS_TS: c_int = 5;
 pub const ADDR_SPARKPLUG: c_int = 6;
 pub const ADDR_SPB_ONLINE: c_int = 7;
 
-/// Parses an address; NULL and rsmqtt_wincc_last_error() if it is not valid.
+/// Parses an address; NULL and wccoars_last_error() if it is not valid.
 #[no_mangle]
 pub unsafe extern "C" fn rsmqtt_wincc_address_parse(t: *const c_char, len: usize) -> *mut RsmqttWinccAddress {
     guard(ptr::null_mut(), || {
@@ -171,260 +99,6 @@ pub unsafe extern "C" fn rsmqtt_wincc_topic_matches(filter: *const c_char, topic
 #[no_mangle]
 pub unsafe extern "C" fn rsmqtt_wincc_is_wildcard_filter(filter: *const c_char) -> c_int {
     guard(0, || Ok(address::is_wildcard_filter(&text(filter)) as c_int))
-}
-
-//--------------------------------------------------------------------------- json
-
-pub struct RsmqttWinccExtractor {
-    x: json::Extractor,
-    results: Vec<json::ExResult>,
-    error: CString,
-}
-
-#[no_mangle]
-pub extern "C" fn rsmqtt_wincc_extractor_new() -> *mut RsmqttWinccExtractor {
-    Box::into_raw(Box::new(RsmqttWinccExtractor { x: json::Extractor::new(), results: Vec::new(), error: CString::default() }))
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_extractor_free(x: *mut RsmqttWinccExtractor) {
-    if !x.is_null() {
-        drop(Box::from_raw(x));
-    }
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_extractor_clear(x: *mut RsmqttWinccExtractor) {
-    if let Some(x) = x.as_mut() {
-        x.x.clear();
-        x.results.clear();
-    }
-}
-
-/// Adds a path; its id, or -1 if the path is not valid.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_extractor_add(x: *mut RsmqttWinccExtractor, path: *const c_char, len: usize) -> c_int {
-    guard(-1, || {
-        let x = x.as_mut().ok_or("null extractor")?;
-        let p = json::parse_path(&String::from_utf8_lossy(bytes(path, len)))?;
-        Ok(x.x.add(&p) as c_int)
-    })
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_extractor_size(x: *const RsmqttWinccExtractor) -> c_int {
-    x.as_ref().map_or(0, |x| x.x.len() as c_int)
-}
-
-/// One pass over `doc` for all paths.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_extractor_run(x: *mut RsmqttWinccExtractor, doc: *const c_char, len: usize) {
-    guard((), || {
-        let x = x.as_mut().ok_or("null extractor")?;
-        let err = x.x.run(bytes(doc, len), &mut x.results);
-        x.error = cstring(&err);
-        Ok(())
-    })
-}
-
-/// The result of path `id` of the last run: 0 found, 1 missing, 2 not JSON
-/// (-1 for an unknown id). kind / text describe a found value; the text
-/// stays valid until the next run.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_extractor_result(
-    x: *const RsmqttWinccExtractor,
-    id: c_int,
-    kind: *mut c_int,
-    text: *mut *const c_char,
-    len: *mut usize,
-) -> c_int {
-    let Some(r) = x.as_ref().and_then(|x| x.results.get(id as usize)) else { return -1 };
-    if let Some(k) = kind.as_mut() {
-        *k = r.value.kind as c_int;
-    }
-    if let Some(t) = text.as_mut() {
-        *t = r.value.text.as_ptr() as *const c_char;
-    }
-    if let Some(l) = len.as_mut() {
-        *l = r.value.text.len();
-    }
-    r.found as c_int
-}
-
-/// What was wrong with the document of the last run ("" if nothing).
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_extractor_error(x: *const RsmqttWinccExtractor) -> *const c_char {
-    x.as_ref().map_or(c"".as_ptr(), |x| x.error.as_ptr())
-}
-
-/// The canonical form of a path for messages ("data.temp", "$").
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_json_path_string(path: *const c_char, len: usize, out: *mut RsmqttWinccBuf) -> c_int {
-    guard(-1, || {
-        let p = json::parse_path(&String::from_utf8_lossy(bytes(path, len)))?;
-        Ok(put(out, json::path_to_string(&p).into_bytes()))
-    })
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_json_quote(t: *const c_char, len: usize, out: *mut RsmqttWinccBuf) -> c_int {
-    guard(-1, || Ok(put(out, json::quote(bytes(t, len)))))
-}
-
-/// Nests n JSON values (JSON text) along their paths into one document.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_json_build(
-    n: usize,
-    paths: *const *const c_char,
-    path_lens: *const usize,
-    values: *const *const c_char,
-    value_lens: *const usize,
-    out: *mut RsmqttWinccBuf,
-) -> c_int {
-    guard(-1, || {
-        if n > 0 && (paths.is_null() || path_lens.is_null() || values.is_null() || value_lens.is_null()) {
-            return Err("null argument".into());
-        }
-        let mut ps = Vec::with_capacity(n);
-        for k in 0..n {
-            ps.push(json::parse_path(&String::from_utf8_lossy(bytes(*paths.add(k), *path_lens.add(k))))?);
-        }
-        let members: Vec<(&json::Path, &[u8])> =
-            (0..n).map(|k| (&ps[k], bytes(*values.add(k), *value_lens.add(k)))).collect();
-        Ok(put(out, json::build(&members)?))
-    })
-}
-
-/// 1 and the time in ms if the value (kind as in the extractor) is a timestamp.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_json_parse_time(kind: c_int, t: *const c_char, len: usize, ms: *mut i64) -> c_int {
-    guard(0, || {
-        let k = match kind {
-            0 => json::Kind::String,
-            1 => json::Kind::Number,
-            2 => json::Kind::Bool,
-            4 => json::Kind::Object,
-            5 => json::Kind::Array,
-            _ => json::Kind::Null,
-        };
-        match json::parse_time(&json::Value { kind: k, text: bytes(t, len).to_vec() }) {
-            Some(v) => {
-                if let Some(m) = ms.as_mut() {
-                    *m = v;
-                }
-                Ok(1)
-            }
-            None => Ok(0),
-        }
-    })
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_json_iso_time(ms: i64, out: *mut RsmqttWinccBuf) -> c_int {
-    guard(-1, || Ok(put(out, json::iso_time(ms).into_bytes())))
-}
-
-pub struct RsmqttWinccItems {
-    items: Vec<(Vec<u8>, bool)>,
-}
-
-/// The items of a payload for a dyn DPE (see json::dyn_items); NULL on error.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_dyn_items(payload: *const c_char, len: usize) -> *mut RsmqttWinccItems {
-    guard(ptr::null_mut(), || Ok(Box::into_raw(Box::new(RsmqttWinccItems { items: json::dyn_items(bytes(payload, len))? }))))
-}
-
-/// The items of a payload for a dyn_blob DPE (see json::dyn_blob_items); NULL on error.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_dyn_blob_items(payload: *const c_char, len: usize) -> *mut RsmqttWinccItems {
-    guard(ptr::null_mut(), || {
-        let items = json::dyn_blob_items(bytes(payload, len))?.into_iter().map(|b| (b, false)).collect();
-        Ok(Box::into_raw(Box::new(RsmqttWinccItems { items })))
-    })
-}
-
-/// Collects the items of a dyn_blob DPE for rsmqtt_wincc_dyn_blob_payload.
-#[no_mangle]
-pub extern "C" fn rsmqtt_wincc_blob_list_new() -> *mut RsmqttWinccItems {
-    Box::into_raw(Box::new(RsmqttWinccItems { items: Vec::new() }))
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_blob_list_add(l: *mut RsmqttWinccItems, data: *const c_char, len: usize) {
-    if let Some(l) = l.as_mut() {
-        l.items.push((bytes(data, len).to_vec(), false));
-    }
-}
-
-/// The payload of a dyn_blob DPE (a JSON array of base64 strings).
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_dyn_blob_payload(l: *const RsmqttWinccItems, out: *mut RsmqttWinccBuf) -> c_int {
-    guard(-1, || {
-        let l = l.as_ref().ok_or("null list")?;
-        Ok(put(out, json::dyn_blob_payload(l.items.iter().map(|(b, _)| b.as_slice()))))
-    })
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_items_count(i: *const RsmqttWinccItems) -> usize {
-    i.as_ref().map_or(0, |i| i.items.len())
-}
-
-/// Item `k`: returns 1 for a string item, 0 for others, -1 if k is out of range.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_items_get(i: *const RsmqttWinccItems, k: usize, t: *mut *const c_char, len: *mut usize) -> c_int {
-    let Some((v, is_string)) = i.as_ref().and_then(|i| i.items.get(k)) else { return -1 };
-    if let Some(t) = t.as_mut() {
-        *t = v.as_ptr() as *const c_char;
-    }
-    if let Some(l) = len.as_mut() {
-        *l = v.len();
-    }
-    *is_string as c_int
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_items_free(i: *mut RsmqttWinccItems) {
-    if !i.is_null() {
-        drop(Box::from_raw(i));
-    }
-}
-
-//--------------------------------------------------------------------------- redu
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_redu_for_host(base: *const c_char, host2: c_int, out: *mut RsmqttWinccBuf) -> c_int {
-    guard(-1, || Ok(put(out, redu::for_host(&text(base), host2 != 0).into_bytes())))
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_redu_ends_with_suffix(name: *const c_char) -> c_int {
-    guard(0, || Ok(redu::ends_with_suffix(&text(name)) as c_int))
-}
-
-/// 1 and the option name if `name` is "redu.<option>", else 0.
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_redu_split_option(name: *const c_char, option: *mut RsmqttWinccBuf) -> c_int {
-    guard(0, || {
-        let n = text(name);
-        match redu::split_redu_option(&n) {
-            Some(o) => {
-                put(option, o.as_bytes().to_vec());
-                Ok(1)
-            }
-            None => Ok(0),
-        }
-    })
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_redu_client_id(
-    client_id: *const c_char,
-    host2: c_int,
-    redu_given: c_int,
-    out: *mut RsmqttWinccBuf,
-) -> c_int {
-    guard(-1, || Ok(put(out, redu::client_id_for_host(&text(client_id), host2 != 0, redu_given != 0).into_bytes())))
 }
 
 //---------------------------------------------------------------------- sparkplug
@@ -593,7 +267,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_spb_warning_get(h: *const RsmqttWinccSpbHo
 }
 
 /// NCMD (device "" ) or DCMD that writes `text` to a metric; 0, or -1 and
-/// rsmqtt_wincc_last_error().
+/// wccoars_last_error().
 #[no_mangle]
 pub unsafe extern "C" fn rsmqtt_wincc_spb_command(
     h: *const RsmqttWinccSpbHost,
@@ -604,8 +278,8 @@ pub unsafe extern "C" fn rsmqtt_wincc_spb_command(
     value: *const c_char,
     len: usize,
     now_ms: i64,
-    topic: *mut RsmqttWinccBuf,
-    payload: *mut RsmqttWinccBuf,
+    topic: *mut WccoarsBuf,
+    payload: *mut WccoarsBuf,
 ) -> c_int {
     guard(-1, || {
         let h = h.as_ref().ok_or("null host")?;
@@ -637,17 +311,17 @@ pub unsafe extern "C" fn rsmqtt_wincc_spb_data_type(
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_spb_node_filter(group: *const c_char, node: *const c_char, out: *mut RsmqttWinccBuf) -> c_int {
+pub unsafe extern "C" fn rsmqtt_wincc_spb_node_filter(group: *const c_char, node: *const c_char, out: *mut WccoarsBuf) -> c_int {
     guard(-1, || Ok(put(out, sparkplug::node_filter(&text(group), &text(node)).into_bytes())))
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_spb_state_topic(host_id: *const c_char, out: *mut RsmqttWinccBuf) -> c_int {
+pub unsafe extern "C" fn rsmqtt_wincc_spb_state_topic(host_id: *const c_char, out: *mut WccoarsBuf) -> c_int {
     guard(-1, || Ok(put(out, sparkplug::state_topic(&text(host_id)).into_bytes())))
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_spb_state_payload(online: c_int, timestamp_ms: i64, out: *mut RsmqttWinccBuf) -> c_int {
+pub unsafe extern "C" fn rsmqtt_wincc_spb_state_payload(online: c_int, timestamp_ms: i64, out: *mut WccoarsBuf) -> c_int {
     guard(-1, || Ok(put(out, sparkplug::state_payload(online != 0, timestamp_ms).into_bytes())))
 }
 
@@ -696,7 +370,7 @@ pub struct RsmqttWinccBrokerConfig {
 /// Decrypts a stored password: 0 and `*out` = the plain text, or -1 and
 /// `*out` = why it failed (allocate `*out` with rsmqtt_wincc_buf_new).
 pub type RsmqttWinccRevealFn =
-    Option<unsafe extern "C" fn(ctx: *mut c_void, stored: *const c_char, len: usize, out: *mut RsmqttWinccBuf) -> c_int>;
+    Option<unsafe extern "C" fn(ctx: *mut c_void, stored: *const c_char, len: usize, out: *mut WccoarsBuf) -> c_int>;
 
 pub type RsmqttWinccSettings = settings::Settings;
 
@@ -707,18 +381,6 @@ pub const SETTINGS_RECONNECT_INTERVAL_MS: c_int = 3;
 pub const SETTINGS_AUTO_RECONNECT: c_int = 4;
 pub const SETTINGS_STATE_TS: c_int = 5;
 
-/// A buffer with a copy of `data` (for callbacks that return a buffer).
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_buf_new(data: *const c_char, len: usize) -> RsmqttWinccBuf {
-    buf(bytes(data, len).to_vec())
-}
-
-unsafe fn take_buf(b: RsmqttWinccBuf) -> Vec<u8> {
-    if b.data.is_null() {
-        return Vec::new();
-    }
-    Box::from_raw(ptr::slice_from_raw_parts_mut(b.data as *mut u8, b.len)).into_vec()
-}
 
 unsafe fn utf8(s: RsmqttWinccStr, what: &str) -> Result<String, String> {
     String::from_utf8(bytes(s.data, s.len).to_vec()).map_err(|_| format!("{what} is not valid UTF-8"))
@@ -863,7 +525,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_settings_apply_broker_config(
         let cfg = broker_config(cfg.as_ref().ok_or("null config")?)?;
         let mut call = |stored: &str| -> Result<String, String> {
             let Some(f) = reveal else { return Ok(stored.to_string()) };
-            let mut out = RsmqttWinccBuf { data: ptr::null_mut(), len: 0 };
+            let mut out = WccoarsBuf { data: ptr::null_mut(), len: 0 };
             let rc = f(ctx, stored.as_ptr() as *const c_char, stored.len(), &mut out);
             let v = take_buf(out);
             if rc == 0 {
@@ -882,7 +544,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_settings_apply_broker_config(
 pub unsafe extern "C" fn rsmqtt_wincc_settings_spb_state_host(
     s: *const RsmqttWinccSettings,
     host2: c_int,
-    out: *mut RsmqttWinccBuf,
+    out: *mut WccoarsBuf,
 ) -> c_int {
     guard(-1, || Ok(put(out, s.as_ref().ok_or("null settings")?.spb_state_host(host2 != 0).as_bytes().to_vec())))
 }
@@ -896,7 +558,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_settings_client_options(
     host2: c_int,
     data_dir: *const c_char,
     now_ms: i64,
-    warnings: *mut RsmqttWinccBuf,
+    warnings: *mut WccoarsBuf,
 ) -> *mut rsmqtt::RsmqttOptions {
     guard(ptr::null_mut(), || {
         let s = s.as_mut().ok_or("null settings")?;
@@ -1005,7 +667,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_free(r: *mut RsmqttWinccRouter) {
 }
 
 /// Registers an address: 0 nothing to do, 1 a $state address (write the
-/// state), 2 subscribe `*filter`; -1 and rsmqtt_wincc_last_error() if the
+/// state), 2 subscribe `*filter`; -1 and wccoars_last_error() if the
 /// address is not valid.
 #[no_mangle]
 pub unsafe extern "C" fn rsmqtt_wincc_router_add(
@@ -1014,7 +676,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_add(
     is_dyn: c_int,
     input: c_int,
     default_qos: c_int,
-    filter: *mut RsmqttWinccBuf,
+    filter: *mut WccoarsBuf,
 ) -> c_int {
     guard(-1, || {
         let r = r.as_mut().ok_or("null router")?;
@@ -1035,7 +697,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_remove(
     r: *mut RsmqttWinccRouter,
     full: *const c_char,
     input: c_int,
-    filter: *mut RsmqttWinccBuf,
+    filter: *mut WccoarsBuf,
 ) -> c_int {
     guard(0, || {
         let r = r.as_mut().ok_or("null router")?;
@@ -1051,14 +713,14 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_remove(
 
 /// Registers a subscription of the MSA service: 1 and `*filter` to
 /// subscribe (always, so that the broker sends the retained messages), -1
-/// and rsmqtt_wincc_last_error() for an invalid filter.
+/// and wccoars_last_error() for an invalid filter.
 #[no_mangle]
 pub unsafe extern "C" fn rsmqtt_wincc_router_add_service(
     r: *mut RsmqttWinccRouter,
     id: u64,
     filter: *const c_char,
     qos: c_int,
-    out: *mut RsmqttWinccBuf,
+    out: *mut WccoarsBuf,
 ) -> c_int {
     guard(-1, || {
         let r = r.as_mut().ok_or("null router")?;
@@ -1069,7 +731,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_add_service(
 
 /// Unregisters a subscription of the MSA service: 1 and `*filter` to unsubscribe, else 0.
 #[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_router_remove_service(r: *mut RsmqttWinccRouter, id: u64, out: *mut RsmqttWinccBuf) -> c_int {
+pub unsafe extern "C" fn rsmqtt_wincc_router_remove_service(r: *mut RsmqttWinccRouter, id: u64, out: *mut WccoarsBuf) -> c_int {
     guard(0, || {
         let r = r.as_mut().ok_or("null router")?;
         Ok(match r.r.remove_service(id) {
@@ -1121,7 +783,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_filter(
 
 /// All subscription filters, each followed by a NUL byte.
 #[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_router_filters(r: *const RsmqttWinccRouter, out: *mut RsmqttWinccBuf) -> c_int {
+pub unsafe extern "C" fn rsmqtt_wincc_router_filters(r: *const RsmqttWinccRouter, out: *mut WccoarsBuf) -> c_int {
     guard(-1, || {
         let r = r.as_ref().ok_or("null router")?;
         let mut v = Vec::new();
@@ -1268,7 +930,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_flush(r: *mut RsmqttWinccRouter, pu
 /// The message that writes `value` (payload text of data type `value_type`)
 /// to an output address: 0 and topic / payload / QoS / retain; 1 for a
 /// `merge` address (the value waits for rsmqtt_wincc_router_flush); or -1
-/// and rsmqtt_wincc_last_error() (the message for the log).
+/// and wccoars_last_error() (the message for the log).
 #[no_mangle]
 pub unsafe extern "C" fn rsmqtt_wincc_router_write(
     r: *mut RsmqttWinccRouter,
@@ -1280,8 +942,8 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_write(
     now_ms: i64,
     publish_qos: c_int,
     publish_retain: c_int,
-    topic: *mut RsmqttWinccBuf,
-    payload: *mut RsmqttWinccBuf,
+    topic: *mut WccoarsBuf,
+    payload: *mut WccoarsBuf,
     qos: *mut c_int,
     retain: *mut c_int,
 ) -> c_int {
@@ -1302,46 +964,11 @@ pub unsafe extern "C" fn rsmqtt_wincc_router_write(
     })
 }
 
-//------------------------------------------------------------------------- values
-
-/// A number or boolean of rsmqtt_wincc_parse_number: the field of its type is set.
-#[repr(C)]
-pub struct RsmqttWinccNumber {
-    pub i: i64,
-    pub u: u64,
-    pub f: f64,
-    pub b: c_int,
-}
-
-/// A value of data type `type` (1002 int32 .. 1007 bool) from payload text;
-/// `json_string`: the text came from a JSON string. 0, or -1 and
-/// rsmqtt_wincc_last_error() (why it cannot be converted).
-#[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_parse_number(
-    value_type: c_int,
-    text: *const c_char,
-    len: usize,
-    json_string: c_int,
-    out: *mut RsmqttWinccNumber,
-) -> c_int {
-    guard(-1, || {
-        let out = out.as_mut().ok_or("null output")?;
-        *out = RsmqttWinccNumber { i: 0, u: 0, f: 0.0, b: 0 };
-        match values::parse_number(value_type, bytes(text, len), json_string != 0)? {
-            values::Number::Int(v) => out.i = v,
-            values::Number::UInt(v) => out.u = v,
-            values::Number::Float(v) => out.f = v,
-            values::Number::Bool(v) => out.b = v as c_int,
-        }
-        Ok(0)
-    })
-}
-
 //------------------------------------------------------------------------ service
 
 /// The header line of the MSA service's state file (without line end).
 #[no_mangle]
-pub unsafe extern "C" fn rsmqtt_wincc_service_header(out: *mut RsmqttWinccBuf) -> c_int {
+pub unsafe extern "C" fn rsmqtt_wincc_service_header(out: *mut WccoarsBuf) -> c_int {
     guard(-1, || Ok(put(out, service::header().as_bytes().to_vec())))
 }
 
@@ -1353,7 +980,7 @@ pub unsafe extern "C" fn rsmqtt_wincc_service_record(
     binary: c_int,
     broker: *const c_char,
     filter: *const c_char,
-    out: *mut RsmqttWinccBuf,
+    out: *mut WccoarsBuf,
 ) -> c_int {
     guard(-1, || {
         let r = service::Record {
@@ -1373,11 +1000,11 @@ pub unsafe extern "C" fn rsmqtt_wincc_service_record(
 pub unsafe extern "C" fn rsmqtt_wincc_service_parse(
     line: *const c_char,
     len: usize,
-    id: *mut RsmqttWinccBuf,
+    id: *mut WccoarsBuf,
     qos: *mut c_int,
     binary: *mut c_int,
-    broker: *mut RsmqttWinccBuf,
-    filter: *mut RsmqttWinccBuf,
+    broker: *mut WccoarsBuf,
+    filter: *mut WccoarsBuf,
 ) -> c_int {
     guard(0, || {
         let Ok(line) = std::str::from_utf8(bytes(line, len)) else { return Ok(0) };

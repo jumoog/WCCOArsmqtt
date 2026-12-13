@@ -34,7 +34,9 @@ add_executable(pubsub pubsub.cpp)
 target_link_libraries(pubsub rsmqtt)
 add_dependencies(pubsub rsmqtt_cargo)
 
-# test of the rsmqtt-wincc C ABI (driver logic in Rust) through its C++ wrapper
+# test of the rsmqtt-wincc C ABI (driver logic in Rust) through its C++ wrapper,
+# and of the wccoars ABI it carries (WCCOArsDriver, checked out next to this repository)
+set(WCCOARS_ROOT ${RSMQTT_ROOT}/../WCCOArsDriver CACHE PATH "WCCOArsDriver repository")
 if ( WIN32 )
   set(RSMQTT_WINCC_LIB ${RSMQTT_ROOT}/target/release/rsmqtt_wincc.lib)
 else()
@@ -46,6 +48,7 @@ add_custom_target(rsmqtt_wincc_cargo
   BYPRODUCTS ${RSMQTT_WINCC_LIB}
   USES_TERMINAL)
 add_executable(wincc_test wincc_test.cpp)
-target_include_directories(wincc_test PRIVATE ${RSMQTT_ROOT}/crates/rsmqtt/include ${RSMQTT_ROOT}/crates/rsmqtt-wincc/include)
+target_include_directories(wincc_test PRIVATE ${RSMQTT_ROOT}/crates/rsmqtt/include ${RSMQTT_ROOT}/crates/rsmqtt-wincc/include
+                           ${WCCOARS_ROOT}/include)
 target_link_libraries(wincc_test ${RSMQTT_WINCC_LIB} ${RSMQTT_SYSLIBS})
 add_dependencies(wincc_test rsmqtt_wincc_cargo)

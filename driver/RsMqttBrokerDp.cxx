@@ -1,6 +1,8 @@
 #include "RsMqttBrokerDp.hxx"
-#include "RsMqttRedu.hxx"
 #include "RsMqttConnections.hxx"
+
+#include <WccoarsRedu.hxx>
+#include <WccoarsVars.hxx>
 
 #include <BitVar.hxx>
 #include <DynVar.hxx>
@@ -16,53 +18,10 @@
 
 namespace
 {
-  std::string toString(const Variable *v)
-  {
-    if ( !v ) return std::string();
-    if ( v->isA() == TEXT_VAR )
-    {
-      const CharString &s = static_cast<const TextVar *>(v)->getString();
-      return std::string((const char *) s, s.len());
-    }
-    CharString s = v->formatValue();
-    return std::string((const char *) s, s.len());
-  }
-
-  int toInt(const Variable *v)
-  {
-    if ( !v ) return 0;
-    Variable *out = nullptr;
-    int result = 0;
-    if ( v->convert(INTEGER_VAR, out) == Variable::OK && out )
-      result = (int) static_cast<IntegerVar *>(out)->getValue();
-    delete out;
-    return result;
-  }
-
-  bool toBool(const Variable *v)
-  {
-    if ( !v ) return false;
-    return v->isTrue() != 0;
-  }
-
-  std::vector<std::string> toStrings(const Variable *v)
-  {
-    std::vector<std::string> out;
-    if ( !v ) return out;
-    if ( !v->isDynVar() )
-    {
-      std::string s = toString(v);
-      if ( !s.empty() ) out.push_back(s);
-      return out;
-    }
-    const DynVar *dyn = static_cast<const DynVar *>(v);
-    for (unsigned i = 0; i < dyn->size(); i++)
-    {
-      std::string s = toString(dyn->getAt(i));
-      if ( !s.empty() ) out.push_back(s);
-    }
-    return out;
-  }
+  using wccoars::vars::toBool;
+  using wccoars::vars::toInt;
+  using wccoars::vars::toString;
+  using wccoars::vars::toStrings;
 
   void markDirty(const std::string &broker)
   {
@@ -117,7 +76,7 @@ void RsMqttDriverIntDp::dpReady()
   {
     ErrHdl::error(ErrClass::PRIO_INFO, ErrClass::ERR_PARAM, ErrClass::NOERR, "RsMqttDriverIntDp", "dpReady",
                   CharString("datapoint ") + dpName + " (type _RsMqttDriver) not usable; only brokers from the config file are used" +
-                  (RsMqttRedu::isHost2() ? " (redundant host 2: create the _2 datapoints with rsmqttUpgradeToRedundant())" : ""));
+                  (wccoars::redu::isHost2() ? " (redundant host 2: create the _2 datapoints with rsmqttUpgradeToRedundant())" : ""));
     return;
   }
   if ( isIdValid(outVersion) )
@@ -129,7 +88,7 @@ void RsMqttDriverIntDp::dpReady()
 
 CharString RsMqttBrokerIntDp::dpNameOf(const std::string &broker)
 {
-  return CharString(RsMqttRedu::forHost("_RsMqtt_" + broker, RsMqttRedu::isHost2()).c_str());
+  return CharString(wccoars::redu::forHost("_RsMqtt_" + broker, wccoars::redu::isHost2()).c_str());
 }
 
 RsMqttBrokerIntDp::RsMqttBrokerIntDp(const std::string &b)
@@ -216,7 +175,7 @@ void RsMqttBrokerIntDp::dpReady()
     ErrHdl::error(ErrClass::PRIO_SEVERE, ErrClass::ERR_PARAM, ErrClass::UNEXPECTEDSTATE, "RsMqttBrokerIntDp", "dpReady",
                   CharString("broker '") + broker.c_str() + "': datapoint " + dpNameOf(broker) +
                   " of type _RsMqttBroker is missing or incomplete" +
-                  (RsMqttRedu::isHost2() ? " (redundant host 2: create the _2 datapoints with rsmqttUpgradeToRedundant())" : ""));
+                  (wccoars::redu::isHost2() ? " (redundant host 2: create the _2 datapoints with rsmqttUpgradeToRedundant())" : ""));
   }
   markDirty(broker);
 }

@@ -29,7 +29,8 @@ use std::ffi::{CStr, CString};
 use std::sync::Arc;
 
 use crate::address::{self, Address};
-use crate::{json, sparkplug};
+use crate::sparkplug;
+use wccoars::json;
 
 /// What a value does to the invalid bit of the DPE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -739,7 +740,7 @@ impl Router {
         }
 
         let payload = if a.json {
-            use crate::values::types::{BOOL, FLOAT, INT32};
+            use wccoars::values::types::{BOOL, FLOAT, INT32};
             let plain = e.dyn_ || (INT32..=FLOAT).contains(&value_type) || value_type == BOOL;
             let v = if plain { value.to_vec() } else { json::quote(value) };
             if a.merge {
@@ -1103,7 +1104,7 @@ mod tests {
 
     #[test]
     fn writes() {
-        use crate::values::types::{BLOB, FLOAT, STRING};
+        use wccoars::values::types::{BLOB, FLOAT, STRING};
         let mut r = Router::new();
         for a in ["p:out", "p:out;qos=2;retain=0", "p:j;json=data.v;ts=data.t", "p:j2;json", "p:$state", "p:in/#"] {
             r.add(a, false, false, 1).unwrap();
@@ -1136,7 +1137,7 @@ mod tests {
 
     #[test]
     fn merged_writes() {
-        use crate::values::types::{FLOAT, STRING};
+        use wccoars::values::types::{FLOAT, STRING};
         let mut r = Router::new();
         let (t, p, m) = ("p:s;json=temp;merge", "p:s;json=data.p;ts=data.t;merge", "p:s;json=mode;merge");
         for a in [t, p, m, "p:s;json=other"] {
@@ -1288,9 +1289,9 @@ mod tests {
             use crate::ffi::*;
             let h = rsmqtt_wincc_router_new();
             for a in [c"p:s/+", c"p:s/1;json=data.v"] {
-                let mut f = RsmqttWinccBuf { data: std::ptr::null_mut(), len: 0 };
+                let mut f = wccoars::ffi::WccoarsBuf { data: std::ptr::null_mut(), len: 0 };
                 rsmqtt_wincc_router_add(h, a.as_ptr(), 0, 1, 1, &mut f);
-                rsmqtt_wincc_buf_free(f);
+                wccoars::ffi::wccoars_buf_free(f);
             }
             let p = payloads[0];
             let mut d = std::mem::zeroed::<RsmqttWinccDelivery>();

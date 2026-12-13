@@ -1,8 +1,9 @@
 #include "RsMqttConnections.hxx"
 #include "RsMqttBrokerDp.hxx"
-#include "RsMqttRedu.hxx"
-#include "RsMqttSecret.hxx"
-#include "RsMqttTime.hxx"
+
+#include <WccoarsRedu.hxx>
+#include <WccoarsSecret.hxx>
+#include <WccoarsTime.hxx>
 
 #include <ErrHdl.hxx>
 #include <PVSSMacros.hxx>
@@ -25,17 +26,17 @@ RsMqttConnection::RsMqttConnection(const std::string &n)
 rsmqtt::Options RsMqttConnection::clientOptions()
 {
   std::vector<std::string> warnings;
-  rsmqtt::Options o = settings.clientOptions(RsMqttRedu::isHost2(), (const char *) Resources::getDataDir(), rsmqttNowMs(),
+  rsmqtt::Options o = settings.clientOptions(wccoars::redu::isHost2(), (const char *) Resources::getDataDir(), wccoars::nowMs(),
                                              warnings);
   for (const auto &w : warnings)
     logError(ErrClass::PRIO_WARNING, "clientOptions", "[" + name + "] " + w);
-  spbHost = settings.spbStateHost(RsMqttRedu::isHost2());
+  spbHost = settings.spbStateHost(wccoars::redu::isHost2());
   return o;
 }
 
 bool RsMqttConnection::applyBrokerConfig(const RsMqttBrokerConfig &cfg, std::string &err)
 {
-  return settings.applyBrokerConfig(cfg, RsMqttRedu::isHost2(), RsMqttSecret::reveal, err);
+  return settings.applyBrokerConfig(cfg, wccoars::redu::isHost2(), wccoars::secret::reveal, err);
 }
 
 //--------------------------------------------------------------------------------
@@ -180,7 +181,7 @@ void RsMqttConnections::setBrokerList(const std::vector<std::string> &names)
       continue;
     }
     // in a redundant system "<x>_2" names the second host's twin of "<x>"
-    if ( RsMqttRedu::isRedundant() && RsMqttRedu::endsWithSuffix(n) )
+    if ( wccoars::redu::isRedundant() && wccoars::redu::endsWithSuffix(n) )
     {
       logError(ErrClass::PRIO_WARNING, "setBrokerList",
                "broker name '" + n + "' ends with \"_2\", which is reserved for the second redundant host; ignored");

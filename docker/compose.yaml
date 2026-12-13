@@ -30,6 +30,8 @@ services:
       dockerfile: docker/Dockerfile
       additional_contexts:
         oa-packages: ${OA_PACKAGES:?set OA_PACKAGES to the folder with the WinCC OA Debian packages}
+        # the generic WinCC OA driver parts, checked out next to this repository
+        wccoars: ${WCCOARS_ROOT:-../../WCCOArsDriver}
     image: rsmqtt-winccoa:3.21
     hostname: rsmqtt-winccoa
     environment:

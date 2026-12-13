@@ -1,12 +1,15 @@
 #include "RsMqttHWService.hxx"
 #include "RsMqttBrokerDp.hxx"
 #include "RsMqttConnections.hxx"
-#include "RsMqttRedu.hxx"
 #include "RsMqttResources.hxx"
 #include "RsMqttService.hxx"
-#include "RsMqttTime.hxx"
-#include "RsMqttTrans.hxx"
 #include "RsMqttSparkplug.hxx"
+
+#include <WccoarsHW.hxx>
+#include <WccoarsLog.hxx>
+#include <WccoarsPayloadTrans.hxx>
+#include <WccoarsRedu.hxx>
+#include <WccoarsTime.hxx>
 
 #include <DrvManager.hxx>
 #include <ErrHdl.hxx>
@@ -45,22 +48,17 @@ namespace
 
   void log(ErrClass::ErrPrio prio, const char *func, const std::string &text)
   {
-    ErrHdl::error(prio, ErrClass::ERR_CONTROL,
-                  prio == ErrClass::PRIO_INFO ? ErrClass::NOERR : ErrClass::UNEXPECTEDSTATE,
-                  "RsMqttHWService", func, CharString(text.c_str()));
+    wccoars::log(prio, "RsMqttHWService", func, text);
   }
 
   // ----- trace: the rsmqtt callback runs on library threads, so the lines
   // are buffered and written by workProc on the main thread.
-  std::mutex                               traceMutex;
-  std::deque<std::pair<int, std::string>>  traceLines;
-  constexpr size_t                         MAX_TRACE_LINES = 10000;
+  wccoars::ThreadLog traceLog;
 
   extern "C" void traceCallback(int level, const char *message, void *)
   {
-    std::lock_guard<std::mutex> lock(traceMutex);
-    if ( traceLines.size() < MAX_TRACE_LINES )
-      traceLines.emplace_back(level, message ? message : "");
+    traceLog.push(level <= 1 ? ErrClass::PRIO_SEVERE : level == 2 ? ErrClass::PRIO_WARNING : ErrClass::PRIO_INFO,
+                  message ? message : "");
   }
 
   const char *opName(rsmqtt::Op op)
@@ -87,10 +85,10 @@ PVSSboolean RsMqttHWService::initialize(int, char *[])
 
   ErrHdl::error(ErrClass::PRIO_INFO, ErrClass::ERR_CONTROL, ErrClass::NOERR, "RsMqttHWService", "initialize",
                 CharString(rsmqtt::version()));
-  if ( RsMqttRedu::simulatedHost() )
+  if ( wccoars::redu::simulatedHost() )
     log(ErrClass::PRIO_WARNING, "initialize",
-        "simulateReduHost = " + std::to_string(RsMqttRedu::simulatedHost()) + ": acting as host " +
-        std::to_string(RsMqttRedu::simulatedHost()) + " of a redundant pair (for tests only), using " +
+        "simulateReduHost = " + std::to_string(wccoars::redu::simulatedHost()) + ": acting as host " +
+        std::to_string(wccoars::redu::simulatedHost()) + " of a redundant pair (for tests only), using " +
         (const char *) RsMqttResources::getDriverDp());
 
   // Broker datapoints: _RsMqttDriver_<num>.Brokers lists them.
@@ -473,31 +471,6 @@ void RsMqttHWService::handleEvents(RsMqttConnection &conn)
 
 //--------------------------------------------------------------------------------
 
-void RsMqttHWService::deliver(const char *address, std::string_view payload, const TimeVar &time, bool periphTime,
-                              int validity)
-{
-  HWObject obj;
-  obj.setAddress(address);
-  obj.setOrgTime(time);
-  if ( periphTime )
-    obj.setTimeOfPeriphFlag();  // otherwise WinCC OA stamps the value itself
-  if ( validity == 2 )
-    obj.setSbit(DRV_INVALID);
-  else if ( validity == 1 )
-    obj.clearSbit(DRV_INVALID);
-
-  // HWObject owns and frees its buffer (delete[])
-  PVSSchar *buf = new PVSSchar[payload.size() ? payload.size() : 1];
-  if ( !payload.empty() )
-    memcpy(buf, payload.data(), payload.size());
-  obj.setData(buf);
-  obj.setDlen((PVSSulong) payload.size());
-
-  HWObject *addrObj = DrvManager::getHWMapperPtr()->findHWObject(&obj);
-  if ( addrObj )
-    DrvManager::getSelfPtr()->toDp(&obj, addrObj);
-}
-
 
 void RsMqttHWService::apply(RsMqttConnection &conn, const rsmqtt::wincc::Router::Outcome &out, std::string_view payload)
 {
@@ -534,8 +507,9 @@ void RsMqttHWService::apply(RsMqttConnection &conn, const rsmqtt::wincc::Router:
     }
   }
   for (const auto &d : out.deliveries)
-    deliver(d.address, d.hasValue ? d.value : payload, d.hasTime ? rsmqttTimeOfMs(d.timeMs) : TimeVar(), d.periphTime,
-            d.validity);
+    // validity: 0 leaves the invalid bit alone, 1 clears it, 2 sets it (wccoars::Validity)
+    wccoars::toDp(d.address, d.hasValue ? d.value : payload, d.hasTime ? wccoars::timeOfMs(d.timeMs) : TimeVar(),
+                  d.periphTime, (wccoars::Validity) d.validity);
 }
 
 void RsMqttHWService::flushMerged(RsMqttConnection &conn)
@@ -560,7 +534,7 @@ void RsMqttHWService::flushMerged(RsMqttConnection &conn)
 void RsMqttHWService::deliverMessage(RsMqttConnection &conn, const std::string &topic, std::string_view payload,
                                      int qos, bool retained)
 {
-  const auto &out = conn.router.message(topic, payload, rsmqttNowMs(), conn.spbStateHost(), conn.settings.stateTs(),
+  const auto &out = conn.router.message(topic, payload, wccoars::nowMs(), conn.spbStateHost(), conn.settings.stateTs(),
                                         retained);
   apply(conn, out, payload);
   // the MSA service subscriptions the router found for it
@@ -609,18 +583,7 @@ void RsMqttHWService::pushState(RsMqttConnection &conn)
 
 void RsMqttHWService::drainTrace()
 {
-  std::deque<std::pair<int, std::string>> lines;
-  {
-    std::lock_guard<std::mutex> lock(traceMutex);
-    lines.swap(traceLines);
-  }
-  for (const auto &l : lines)
-  {
-    ErrClass::ErrPrio prio = l.first <= 1 ? ErrClass::PRIO_SEVERE
-                           : l.first == 2 ? ErrClass::PRIO_WARNING
-                                          : ErrClass::PRIO_INFO;
-    ErrHdl::error(prio, ErrClass::ERR_CONTROL, ErrClass::NOERR, "rsmqtt", "trace", CharString(l.second.c_str()));
-  }
+  traceLog.drain("rsmqtt", "trace");
 }
 
 //--------------------------------------------------------------------------------
@@ -639,7 +602,7 @@ PVSSboolean RsMqttHWService::writeData(HWObject *objPtr)
     return PVSS_FALSE;
   }
 
-  // RsMqttTrans::toPeriph: 4 byte little endian length + payload
+  // wccoars::PayloadTrans::toPeriph: 4 byte little endian length + payload
   const PVSSchar *data = objPtr->getData();
   PVSSulong dlen = objPtr->getDlen();
   if ( !data || dlen < 4 )
@@ -648,7 +611,7 @@ PVSSboolean RsMqttHWService::writeData(HWObject *objPtr)
     return PVSS_FALSE;
   }
   std::string_view value;
-  if ( !RsMqttTrans::periphPayload(data, dlen, value) )
+  if ( !wccoars::PayloadTrans::periphPayload(data, dlen, value) )
   {
     log(ErrClass::PRIO_WARNING, "writeData", "corrupt data for address '" + name + "'");
     return PVSS_FALSE;
@@ -657,10 +620,10 @@ PVSSboolean RsMqttHWService::writeData(HWObject *objPtr)
   // topic, payload (json= / ts=, Sparkplug NCMD / DCMD), QoS and retain:
   // crates/rsmqtt-wincc/src/router.rs (Router::write)
   const TimeVar &tm = objPtr->getOrgTime();
-  int64_t timeMs = (int64_t) tm.getSeconds() * 1000 + tm.getMilli();
+  int64_t timeMs = wccoars::msOfTime(tm);
   rsmqtt::wincc::Router::Write w;
   std::string err;
-  if ( !conn->router.write(name, value, (int) objPtr->getType(), timeMs, rsmqttNowMs(), conn->settings.publishQoS(),
+  if ( !conn->router.write(name, value, (int) objPtr->getType(), timeMs, wccoars::nowMs(), conn->settings.publishQoS(),
                            conn->settings.publishRetain(), w, err) )
   {
     log(ErrClass::PRIO_WARNING, "writeData", err);

@@ -1,21 +1,18 @@
 // rsmqtt_wincc.hpp - header-only C++17 wrapper of the rsmqtt-wincc C ABI
-// (rsmqtt_wincc.h): address syntax, JSON paths, Sparkplug B host
-// application, redundancy names and connection settings for the WinCC OA driver.
+// (rsmqtt_wincc.h): address syntax, Sparkplug B host application, connection
+// settings and message routing for the WinCC OA driver. JSON paths,
+// redundancy names and payload values are wccoars' (wccoars.hpp, namespace
+// wccoars, WCCOArsDriver repository).
 //
 //   rsmqtt::wincc::Address a;
 //   std::string err;
 //   if ( rsmqtt::wincc::Address::parse("plant:s/1;json=data.temp", a, err) ) ...
-//
-//   rsmqtt::wincc::json::Extractor x;
-//   int id = x.add("data.temp");
-//   x.run(payload);
-//   std::string_view v; rsmqtt::wincc::json::Kind k;
-//   if ( x.result(id, k, v) == rsmqtt::wincc::json::Found::Yes ) ...
 #ifndef RSMQTT_WINCC_HPP
 #define RSMQTT_WINCC_HPP
 
 #include "rsmqtt_wincc.h"
 #include "rsmqtt.hpp"
+#include "wccoars.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -27,19 +24,8 @@
 
 namespace rsmqtt::wincc
 {
-  /// Takes an owned buffer into a std::string.
-  inline std::string take(rsmqtt_wincc_buf b)
-  {
-    std::string s(b.data ? b.data : "", b.len);
-    rsmqtt_wincc_buf_free(b);
-    return s;
-  }
-
-  inline std::string lastError()
-  {
-    const char *e = rsmqtt_wincc_last_error();
-    return e ? e : "";
-  }
+  using wccoars::take;
+  using wccoars::lastError;
 
   //-------------------------------------------------------------- addresses
 
@@ -101,222 +87,6 @@ namespace rsmqtt::wincc
     return rsmqtt_wincc_is_wildcard_filter(std::string(filter).c_str()) != 0;
   }
 
-  //------------------------------------------------------------------- JSON
-
-  namespace json
-  {
-    enum class Kind { String = 0, Number = 1, Bool = 2, Null = 3, Object = 4, Array = 5 };
-    enum class Found { Yes = 0, Missing = 1, NotJson = 2 };
-
-    struct Value
-    {
-      Kind kind = Kind::Null;
-      std::string text;  // unescaped for strings, the JSON text otherwise
-    };
-
-    inline std::string quote(std::string_view text)
-    {
-      rsmqtt_wincc_buf b{};
-      rsmqtt_wincc_json_quote(text.data(), text.size(), &b);
-      return take(b);
-    }
-
-    /// The canonical form of a path for messages ("data.temp", "$").
-    inline std::string pathString(std::string_view path)
-    {
-      rsmqtt_wincc_buf b{};
-      if ( rsmqtt_wincc_json_path_string(path.data(), path.size(), &b) != 0 )
-        return std::string(path);
-      return take(b);
-    }
-
-    /// Nests JSON values (JSON text) along their paths into one document.
-    inline bool build(const std::vector<std::pair<std::string_view, std::string_view>> &members, std::string &out,
-                      std::string &err)
-    {
-      std::vector<const char *> paths, values;
-      std::vector<size_t> pathLens, valueLens;
-      for (const auto &m : members)
-      {
-        paths.push_back(m.first.data());
-        pathLens.push_back(m.first.size());
-        values.push_back(m.second.data());
-        valueLens.push_back(m.second.size());
-      }
-      rsmqtt_wincc_buf b{};
-      if ( rsmqtt_wincc_json_build(members.size(), paths.data(), pathLens.data(), values.data(), valueLens.data(), &b) != 0 )
-      {
-        err = lastError();
-        return false;
-      }
-      out = take(b);
-      return true;
-    }
-
-    inline bool parseTime(Kind kind, std::string_view text, long long &ms)
-    {
-      int64_t v = 0;
-      if ( rsmqtt_wincc_json_parse_time((int) kind, text.data(), text.size(), &v) != 1 )
-        return false;
-      ms = (long long) v;
-      return true;
-    }
-
-    inline std::string isoTime(long long ms)
-    {
-      rsmqtt_wincc_buf b{};
-      rsmqtt_wincc_json_iso_time((int64_t) ms, &b);
-      return take(b);
-    }
-
-    /// Several paths, one pass over a document per run().
-    class Extractor
-    {
-      public:
-        Extractor() : x(rsmqtt_wincc_extractor_new()) {}
-        ~Extractor() { rsmqtt_wincc_extractor_free(x); }
-        Extractor(const Extractor &) = delete;
-        Extractor &operator=(const Extractor &) = delete;
-        Extractor(Extractor &&o) noexcept : x(std::exchange(o.x, nullptr)) {}
-        Extractor &operator=(Extractor &&o) noexcept { std::swap(x, o.x); return *this; }
-
-        /// The id of a path, -1 if it is not valid.
-        int  add(std::string_view path) { return rsmqtt_wincc_extractor_add(x, path.data(), path.size()); }
-        void clear() { rsmqtt_wincc_extractor_clear(x); }
-        int  size() const { return rsmqtt_wincc_extractor_size(x); }
-        bool empty() const { return size() == 0; }
-        void run(std::string_view doc) { rsmqtt_wincc_extractor_run(x, doc.data(), doc.size()); }
-
-        /// The result of path `id` of the last run; `text` stays valid until the next run.
-        Found result(int id, Kind &kind, std::string_view &text) const
-        {
-          int k = (int) Kind::Null;
-          const char *t = nullptr;
-          size_t n = 0;
-          int f = rsmqtt_wincc_extractor_result(x, id, &k, &t, &n);
-          kind = (Kind) k;
-          text = std::string_view(t ? t : "", n);
-          return f < 0 ? Found::Missing : (Found) f;
-        }
-
-        /// What was wrong with the document of the last run.
-        std::string error() const { return rsmqtt_wincc_extractor_error(x); }
-
-      private:
-        rsmqtt_wincc_extractor *x;
-    };
-
-    /// One path in one document.
-    inline Found get(std::string_view doc, std::string_view path, Value &out, std::string &err)
-    {
-      Extractor x;
-      int id = x.add(path);
-      if ( id < 0 )
-      {
-        err = lastError();
-        return Found::NotJson;
-      }
-      x.run(doc);
-      std::string_view t;
-      Found f = x.result(id, out.kind, t);
-      out.text.assign(t.data(), t.size());
-      if ( f == Found::NotJson ) err = x.error();
-      return f;
-    }
-
-    /// The items of a payload for a dyn DPE: (text, is_string) each.
-    inline bool dynItems(std::string_view payload, std::vector<std::pair<std::string, bool>> &items, std::string &err)
-    {
-      items.clear();
-      rsmqtt_wincc_items *it = rsmqtt_wincc_dyn_items(payload.data(), payload.size());
-      if ( !it )
-      {
-        err = lastError();
-        return false;
-      }
-      size_t n = rsmqtt_wincc_items_count(it);
-      for (size_t i = 0; i < n; i++)
-      {
-        const char *t = nullptr;
-        size_t len = 0;
-        int isString = rsmqtt_wincc_items_get(it, i, &t, &len);
-        items.emplace_back(std::string(t ? t : "", len), isString == 1);
-      }
-      rsmqtt_wincc_items_free(it);
-      return true;
-    }
-
-    /// The items of a payload for a dyn_blob DPE (base64 strings in JSON,
-    /// crates/rsmqtt-wincc/src/json.rs dyn_blob_items); false and `err` if
-    /// it cannot be read.
-    inline bool dynBlobItems(std::string_view payload, std::vector<std::string> &items, std::string &err)
-    {
-      items.clear();
-      rsmqtt_wincc_items *it = rsmqtt_wincc_dyn_blob_items(payload.data(), payload.size());
-      if ( !it )
-      {
-        err = lastError();
-        return false;
-      }
-      size_t n = rsmqtt_wincc_items_count(it);
-      for (size_t i = 0; i < n; i++)
-      {
-        const char *t = nullptr;
-        size_t len = 0;
-        rsmqtt_wincc_items_get(it, i, &t, &len);
-        items.emplace_back(t ? t : "", len);
-      }
-      rsmqtt_wincc_items_free(it);
-      return true;
-    }
-
-    /// The payload of a dyn_blob DPE: a JSON array of base64 strings.
-    inline std::string dynBlobPayload(const std::vector<std::string_view> &items)
-    {
-      rsmqtt_wincc_items *l = rsmqtt_wincc_blob_list_new();
-      for (auto &i : items)
-        rsmqtt_wincc_blob_list_add(l, i.data(), i.size());
-      rsmqtt_wincc_buf b{};
-      rsmqtt_wincc_dyn_blob_payload(l, &b);
-      rsmqtt_wincc_items_free(l);
-      return take(b);
-    }
-  }
-
-  //------------------------------------------------------------- redundancy
-
-  namespace redu
-  {
-    inline std::string forHost(std::string_view base, bool host2)
-    {
-      rsmqtt_wincc_buf b{};
-      rsmqtt_wincc_redu_for_host(std::string(base).c_str(), host2, &b);
-      return take(b);
-    }
-
-    inline bool endsWithSuffix(std::string_view name)
-    {
-      return rsmqtt_wincc_redu_ends_with_suffix(std::string(name).c_str()) != 0;
-    }
-
-    /// "redu.<option>": TRUE and option = "<option>".
-    inline bool splitReduOption(std::string_view name, std::string &option)
-    {
-      rsmqtt_wincc_buf b{};
-      if ( rsmqtt_wincc_redu_split_option(std::string(name).c_str(), &b) != 1 )
-        return false;
-      option = take(b);
-      return true;
-    }
-
-    inline std::string clientIdForHost(std::string_view clientId, bool host2, bool reduClientIdGiven)
-    {
-      rsmqtt_wincc_buf b{};
-      rsmqtt_wincc_redu_client_id(std::string(clientId).c_str(), host2, reduClientIdGiven, &b);
-      return take(b);
-    }
-  }
-
   //------------------------------------------------------- Sparkplug B host
 
   namespace sparkplug
@@ -376,7 +146,7 @@ namespace rsmqtt::wincc
         bool command(const std::string &group, const std::string &node, const std::string &device, const std::string &metric,
                      std::string_view text, int64_t nowMs, Message &out, std::string &err) const
         {
-          rsmqtt_wincc_buf t{}, p{};
+          wccoars_buf t{}, p{};
           if ( rsmqtt_wincc_spb_command(h, group.c_str(), node.c_str(), device.c_str(), metric.c_str(), text.data(),
                                         text.size(), nowMs, &t, &p) != 0 )
           {
@@ -426,21 +196,21 @@ namespace rsmqtt::wincc
 
     inline std::string nodeFilter(const std::string &group, const std::string &node)
     {
-      rsmqtt_wincc_buf b{};
+      wccoars_buf b{};
       rsmqtt_wincc_spb_node_filter(group.c_str(), node.c_str(), &b);
       return take(b);
     }
 
     inline std::string stateTopic(const std::string &hostId)
     {
-      rsmqtt_wincc_buf b{};
+      wccoars_buf b{};
       rsmqtt_wincc_spb_state_topic(hostId.c_str(), &b);
       return take(b);
     }
 
     inline std::string statePayload(bool online, int64_t timestampMs)
     {
-      rsmqtt_wincc_buf b{};
+      wccoars_buf b{};
       rsmqtt_wincc_spb_state_payload(online, timestampMs, &b);
       return take(b);
     }
@@ -554,7 +324,7 @@ namespace rsmqtt::wincc
       /// The Sparkplug host id this driver publishes STATE for ("" for none).
       std::string spbStateHost(bool host2) const
       {
-        rsmqtt_wincc_buf b{};
+        wccoars_buf b{};
         if ( rsmqtt_wincc_settings_spb_state_host(s, host2, &b) != 0 )
           return std::string();
         return take(b);
@@ -564,7 +334,7 @@ namespace rsmqtt::wincc
       /// persistence folder below dataDir); warnings for the log.
       rsmqtt::Options clientOptions(bool host2, const std::string &dataDir, int64_t nowMs, std::vector<std::string> &warnings)
       {
-        rsmqtt_wincc_buf w{};
+        wccoars_buf w{};
         rsmqtt_options *o = rsmqtt_wincc_settings_client_options(s, host2, dataDir.c_str(), nowMs, &w);
         if ( !o )
           throw rsmqtt::Error(RSMQTT_FAILURE, lastError());
@@ -613,7 +383,7 @@ namespace rsmqtt::wincc
         return false;
       }
 
-      static int callReveal(void *ctx, const char *stored, size_t len, rsmqtt_wincc_buf *out) noexcept
+      static int callReveal(void *ctx, const char *stored, size_t len, wccoars_buf *out) noexcept
       {
         std::string plain, err;
         bool done = false;
@@ -630,7 +400,7 @@ namespace rsmqtt::wincc
           err = "decryption failed";
         }
         const std::string &result = done ? plain : err;
-        *out = rsmqtt_wincc_buf_new(result.data(), result.size());
+        *out = wccoars_buf_new(result.data(), result.size());
         return done ? 0 : -1;
       }
 
@@ -689,7 +459,7 @@ namespace rsmqtt::wincc
       Added add(const std::string &fullAddress, bool isDyn, bool input, int defaultQoS, std::string &filter,
                 std::string &err)
       {
-        rsmqtt_wincc_buf b{};
+        wccoars_buf b{};
         int rc = rsmqtt_wincc_router_add(r, fullAddress.c_str(), isDyn, input, defaultQoS, &b);
         if ( rc < 0 )
         {
@@ -706,7 +476,7 @@ namespace rsmqtt::wincc
       /// false and `err` for an invalid filter.
       bool addService(uint64_t id, const std::string &filter, int qos, std::string &subscribe, std::string &err)
       {
-        rsmqtt_wincc_buf b{};
+        wccoars_buf b{};
         if ( rsmqtt_wincc_router_add_service(r, id, filter.c_str(), qos, &b) != 1 )
         {
           err = lastError();
@@ -719,7 +489,7 @@ namespace rsmqtt::wincc
       /// Unregisters a subscription of the MSA service; true: unsubscribe `filter`.
       bool removeService(uint64_t id, std::string &filter)
       {
-        rsmqtt_wincc_buf b{};
+        wccoars_buf b{};
         if ( rsmqtt_wincc_router_remove_service(r, id, &b) != 1 )
           return false;
         filter = take(b);
@@ -729,7 +499,7 @@ namespace rsmqtt::wincc
       /// Unregisters an address; true: unsubscribe `filter`.
       bool remove(const std::string &fullAddress, bool input, std::string &filter)
       {
-        rsmqtt_wincc_buf b{};
+        wccoars_buf b{};
         if ( rsmqtt_wincc_router_remove(r, fullAddress.c_str(), input, &b) != 1 )
           return false;
         filter = take(b);
@@ -744,7 +514,7 @@ namespace rsmqtt::wincc
       std::vector<std::string> filters() const
       {
         std::vector<std::string> out;
-        rsmqtt_wincc_buf b{};
+        wccoars_buf b{};
         if ( rsmqtt_wincc_router_filters(r, &b) != 0 )
           return out;
         std::string all = take(b);
@@ -804,7 +574,7 @@ namespace rsmqtt::wincc
       bool write(const std::string &fullAddress, std::string_view value, int valueType, int64_t timeMs, int64_t nowMs,
                  int publishQoS, bool publishRetain, Write &out, std::string &err)
       {
-        rsmqtt_wincc_buf t{}, p{};
+        wccoars_buf t{}, p{};
         int qos = 0, retain = 0;
         int rc = rsmqtt_wincc_router_write(r, fullAddress.c_str(), value.data(), value.size(), valueType, timeMs, nowMs,
                                            publishQoS, publishRetain, &t, &p, &qos, &retain);
@@ -884,22 +654,6 @@ namespace rsmqtt::wincc
       Outcome out;
   };
 
-  //------------------------------------------------------------------ values
-
-  namespace values
-  {
-    /// A number or boolean of data type `type` (1002 int32 .. 1007 bool) from
-    /// payload text (crates/rsmqtt-wincc/src/values.rs); false and `why` if
-    /// it cannot be converted.
-    inline bool parseNumber(int type, std::string_view text, bool jsonString, rsmqtt_wincc_number &out, std::string &why)
-    {
-      if ( rsmqtt_wincc_parse_number(type, text.data(), text.size(), jsonString, &out) == 0 )
-        return true;
-      why = lastError();
-      return false;
-    }
-  }
-
   //----------------------------------------------------------------- service
 
   /// The state file of the MSA service (crates/rsmqtt-wincc/src/service.rs).
@@ -915,14 +669,14 @@ namespace rsmqtt::wincc
 
     inline std::string header()
     {
-      rsmqtt_wincc_buf b{};
+      wccoars_buf b{};
       rsmqtt_wincc_service_header(&b);
       return take(b);
     }
 
     inline std::string record(const Record &r)
     {
-      rsmqtt_wincc_buf b{};
+      wccoars_buf b{};
       rsmqtt_wincc_service_record(r.id.c_str(), r.qos, r.binary, r.broker.c_str(), r.filter.c_str(), &b);
       return take(b);
     }
@@ -932,7 +686,7 @@ namespace rsmqtt::wincc
     /// Reads a line; a Record goes to `rec`.
     inline Line parse(std::string_view line, Record &rec)
     {
-      rsmqtt_wincc_buf id{}, broker{}, filter{};
+      wccoars_buf id{}, broker{}, filter{};
       int qos = 0, binary = 0;
       int kind = rsmqtt_wincc_service_parse(line.data(), line.size(), &id, &qos, &binary, &broker, &filter);
       if ( kind == 2 )
