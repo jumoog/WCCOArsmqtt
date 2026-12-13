@@ -7,7 +7,7 @@ Two parts:
 | **rsmqtt** library | [crates/rsmqtt](crates/rsmqtt) | MQTT client with a C ABI ([rsmqtt.h](crates/rsmqtt/include/rsmqtt.h)) and a header-only C++17 wrapper ([rsmqtt.hpp](crates/rsmqtt/include/rsmqtt.hpp)). Built on the pure-Rust Eclipse Paho client ([paho.mqtt.rust](https://github.com/eclipse-paho/paho.mqtt.rust), branch `v2`). No OpenSSL or Paho C DLLs, so it can't clash with the OpenSSL that ships with WinCC OA. |
 | **WCCOArsmqtt** driver | [driver](driver) | A WinCC OA 3.21 driver (ComDrv / `DrvManager`) that maps DPEs to MQTT topics through `_address` configs. Links rsmqtt statically. |
 
-The parts of the driver that any WinCC OA driver with Rust logic can use (JSON paths and dyn items, payload values, redundancy names and host, encrypted passwords, the payload `Transformation`, MSA service helpers, the CMake functions) live in the **WCCOArsDriver** repository, which must be checked out next to this one (`..\WCCOArsDriver`).
+The parts of the driver that any WinCC OA driver with Rust logic can use (JSON paths and dyn items, payload values, redundancy names and host, encrypted passwords, the payload `Transformation`, MSA service helpers, the CMake functions) live in the **[WCCOArsDriver](https://github.com/jumoog/WCCOArsDriver)** repository, which must be checked out next to this one (`..\WCCOArsDriver`).
 
 ## Features (the Paho C `MQTTAsync` feature set)
 
@@ -54,7 +54,15 @@ while (auto ev = cli.poll()) {
 
 ## Building
 
-Requirements: Rust (MSVC target), Visual Studio with C++ tools, CMake, the WinCC OA 3.21 API, and the WCCOArsDriver repository next to this one (e.g. `C:\Repos\WCCOArsDriver` beside `C:\Repos\rust_mqtt`): Cargo takes its crate `wccoars` by path, and the driver's CMake includes its `cmake/WCCOArsDriver.cmake` (another location: `-DWCCOARS_ROOT=<path>`).
+Requirements: Rust (MSVC target), Visual Studio with C++ tools, CMake, the WinCC OA 3.21 API, and the [WCCOArsDriver](https://github.com/jumoog/WCCOArsDriver) repository next to this one (e.g. `C:\Repos\WCCOArsDriver` beside `C:\Repos\WCCOArsmqtt`): Cargo takes its crate `wccoars` by path, and the driver's CMake includes its `cmake/WCCOArsDriver.cmake` (another location: `-DWCCOARS_ROOT=<path>`). Clone both into the same folder:
+
+```powershell
+git clone https://github.com/jumoog/WCCOArsmqtt.git
+```
+
+```powershell
+git clone https://github.com/jumoog/WCCOArsDriver.git
+```
 
 ```powershell
 cargo build --release -p rsmqtt-wincc
