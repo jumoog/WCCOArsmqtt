@@ -1,4 +1,5 @@
-//! Standard base64 (RFC 4648, `+` `/`, padded), for SCRAM.
+//! Standard base64 (RFC 4648, `+` `/`, padded), for SCRAM and for the
+//! dyn_blob items of the WinCC OA driver (rsmqtt-wincc).
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 

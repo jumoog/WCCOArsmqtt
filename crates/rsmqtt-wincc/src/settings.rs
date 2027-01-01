@@ -15,8 +15,7 @@ use std::path::{Component, Path, PathBuf};
 
 use rsmqtt::options::{is_known_option, normalize_name, CompletionEvents, OptionsData, Persistence};
 
-use crate::sparkplug;
-use wccoars::redu;
+use crate::{redu, sparkplug};
 
 /// The settings of a `_RsMqttBroker` DP (`Config.*`).
 #[derive(Debug, Clone)]

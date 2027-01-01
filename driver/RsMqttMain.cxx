@@ -3,10 +3,42 @@
 #include "RsMqttDrv.hxx"
 #include "RsMqttResources.hxx"
 
-#include <WccoarsMain.hxx>
+#include <Utf8Argv.hxx>
+
+#include <signal.h>
 
 int main(int argc, char **argv)
 {
-  // driver type on _DriverCommon.DT
-  return wccoars::runDriver<RsMqttDrv, RsMqttResources>(argc, argv, "RSMQTT");
+  Utf8Argv utf8Argv(argc, argv);
+
+  RsMqttResources resources;
+  resources.init(argc, argv);
+
+  // Driver type on _DriverCommon.DT
+  RsMqttResources::setDriverType("RSMQTT");
+
+  if ( resources.getHelpFlag() )
+  {
+    resources.printHelp();
+    return 0;
+  }
+  if ( resources.getHelpDbgFlag() )
+  {
+    resources.printHelpDbg();
+    return 0;
+  }
+  if ( resources.getHelpReportFlag() )
+  {
+    resources.printHelpReport();
+    return 0;
+  }
+
+  signal(SIGINT, Manager::sigHdl);
+  signal(SIGTERM, Manager::sigHdl);
+
+  // a pointer is needed, since the Manager dtor does a delete
+  RsMqttDrv *driver = new RsMqttDrv;
+  driver->mainProcedure(argc, argv);
+
+  return 0;
 }

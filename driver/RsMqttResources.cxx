@@ -1,9 +1,7 @@
 #include "RsMqttResources.hxx"
 #include "RsMqttConnections.hxx"
-
-#include <WccoarsPayloadTrans.hxx>
-#include <WccoarsRedu.hxx>
-#include <WccoarsSecret.hxx>
+#include "RsMqttRedu.hxx"
+#include "RsMqttSecret.hxx"
 
 #include <ErrHdl.hxx>
 
@@ -45,12 +43,10 @@ void RsMqttResources::init(int &argc, char *argv[])
     ;
   end(argc, argv);
 
-  wccoars::PayloadTrans::setMaxPayload(maxPayload);
-
   for (auto &p : pendingSecrets)
   {
     std::string plain, err;
-    if ( !wccoars::secret::reveal(p.value, plain, err) )
+    if ( !RsMqttSecret::reveal(p.value, plain, err) )
     {
       // the connection is still made, without this option; the broker reports the rest
       cfgError(CharString("connection '") + p.connection->name.c_str() + "', " + p.name.c_str() + ": " + err.c_str());
@@ -64,21 +60,21 @@ void RsMqttResources::init(int &argc, char *argv[])
   for (auto &p : pendingRedu)
   {
     std::string value = p.value, err;
-    if ( wccoars::redu::isHost2() && rsmqtt::wincc::Settings::isSecretOption(p.name) &&
-         !wccoars::secret::reveal(p.value, value, err) )
+    if ( RsMqttRedu::isHost2() && rsmqtt::wincc::Settings::isSecretOption(p.name) &&
+         !RsMqttSecret::reveal(p.value, value, err) )
     {
       cfgError(CharString("connection '") + p.connection->name.c_str() + "', redu." + p.name.c_str() + ": " + err.c_str());
       continue;
     }
-    if ( !p.connection->settings.applyReduOption(p.name, value, wccoars::redu::isHost2(), err) )
+    if ( !p.connection->settings.applyReduOption(p.name, value, RsMqttRedu::isHost2(), err) )
       cfgError(CharString("connection '") + p.connection->name.c_str() + "': " + err.c_str());
   }
   pendingRedu.clear();
 
   if ( driverDp.len() == 0 )
     driverDp = CharString("_RsMqttDriver_") + CharString((int) getManNum());
-  // the second redundant host uses the "_2" twin (see RsMqttBrokerDp.hxx)
-  driverDp = CharString(wccoars::redu::forHost((const char *) driverDp, wccoars::redu::isHost2()).c_str());
+  // the second redundant host uses the "_2" twin (see RsMqttRedu.hxx)
+  driverDp = CharString(RsMqttRedu::forHost((const char *) driverDp, RsMqttRedu::isHost2()).c_str());
 }
 
 //-------------------------------------------------------------------------------
@@ -136,7 +132,7 @@ PVSSboolean RsMqttResources::readSection()
       if ( host != 0 && host != 1 && host != 2 )
         cfgError(CharString("simulateReduHost must be 0, 1 or 2"));
       else
-        wccoars::redu::simulateHost(host);
+        RsMqttRedu::simulateHost(host);
     }
     else if ( current && kw.icmp("subscribeQoS") == 0 )
     {
@@ -173,7 +169,7 @@ PVSSboolean RsMqttResources::readSection()
       if ( !current->settings.setSpbHostId((const char *) value, err) )
         cfgError(CharString("connection '") + current->name.c_str() + "': " + err.c_str());
     }
-    else if ( std::string reduName; wccoars::redu::splitReduOption((const char *) kw, reduName) )
+    else if ( std::string reduName; RsMqttRedu::splitReduOption((const char *) kw, reduName) )
     {
       // redu.<option> = value: only for the second redundant host
       CharString value;

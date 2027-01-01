@@ -1,13 +1,9 @@
 #include "RsMqttService.hxx"
 #include "RsMqttAddress.hxx"
 #include "RsMqttConnections.hxx"
+#include "RsMqttRedu.hxx"
 #include "RsMqttResources.hxx"
-
-#include <WccoarsLog.hxx>
-#include <WccoarsRedu.hxx>
-#include <WccoarsService.hxx>
-#include <WccoarsTime.hxx>
-#include <WccoarsVars.hxx>
+#include "RsMqttTime.hxx"
 
 #include <BitVar.hxx>
 #include <BlobVar.hxx>
@@ -47,19 +43,62 @@ namespace
   // The state file is written at most this often (and again after a failure).
   constexpr auto SAVE_INTERVAL = std::chrono::seconds(1);
 
+  std::unique_ptr<vrpc::ServiceContainer> container;
+
   void log(ErrClass::ErrPrio prio, const char *func, const std::string &text)
   {
-    wccoars::log(prio, "RsMqttService", func, text);
+    ErrHdl::error(prio, ErrClass::ERR_CONTROL,
+                  prio == ErrClass::PRIO_INFO ? ErrClass::NOERR : ErrClass::UNEXPECTEDSTATE,
+                  "RsMqttService", func, CharString(text.c_str()));
   }
 
   // ----- request fields
 
-  using wccoars::vars::field;
-  using wccoars::vars::getBool;
-  using wccoars::vars::getDouble;
-  using wccoars::vars::getInt;
-  using wccoars::vars::getString;
-  using wccoars::vars::put;
+  const Variable *field(const Variable *req, const char *key)
+  {
+    if ( !req || req->isA() != MAPPING_VAR )
+      return nullptr;
+    return static_cast<const MappingVar *>(req)->getAt(TextVar(key));
+  }
+
+  bool getString(const Variable *req, const char *key, std::string &out)
+  {
+    const Variable *v = field(req, key);
+    if ( !v ) return false;
+    TextVar t;
+    t = *v;
+    out = t.getValue() ? t.getValue() : "";
+    return true;
+  }
+
+  bool getInt(const Variable *req, const char *key, int &out)
+  {
+    const Variable *v = field(req, key);
+    if ( !v ) return false;
+    IntegerVar i;
+    i = *v;
+    out = i.getValue();
+    return true;
+  }
+
+  bool getDouble(const Variable *req, const char *key, double &out)
+  {
+    const Variable *v = field(req, key);
+    if ( !v ) return false;
+    FloatVar f;
+    f = *v;
+    out = f.getValue();
+    return true;
+  }
+
+  bool getBool(const Variable *req, const char *key, bool def)
+  {
+    const Variable *v = field(req, key);
+    if ( !v ) return def;
+    BitVar b;
+    b = *v;
+    return b.getValue() != 0;
+  }
 
   vrpc::Status status(vrpc::StatusCode code, const std::string &text)
   {
@@ -75,6 +114,12 @@ namespace
     qos = def;
     getInt(req, "qos", qos);
     return qos >= 0 && qos <= 2;
+  }
+
+  /// Adds key -> value to a mapping, which takes the value.
+  void put(MappingVar &m, const char *key, Variable *value)
+  {
+    m.setAt(new TextVar(key), value);
   }
 
   /// A response {key: value}.
@@ -98,8 +143,49 @@ namespace
 
 std::shared_ptr<RsMqttService> RsMqttService::self;
 
-// in a redundant project the passive driver neither answers nor acts (WccoarsService.hxx)
-using wccoars::service::activeOnly;
+namespace
+{
+  // MSA counts only some manager types as redundant; for a driver it uses the
+  // non-redundant datapoint layout (type _MSA), while the system keeps the DP
+  // of a global service as _MSA_Redu in a redundant project.
+  class GlobalServiceOptions : public vrpc::ServiceOptions
+  {
+  public:
+    bool isRedundantManager() const override { return RsMqttRedu::isRedundant(); }
+  };
+
+  // MSA hands every call of the global service to the drivers of both
+  // servers and the client takes the first answer: the passive driver does
+  // not answer (and does nothing), so the active one's answer counts.
+  bool passive()
+  {
+    return RsMqttRedu::isRedundant() && DrvResources::getDisableCommands();
+  }
+
+  msa::VrpcUnaryMethodAsyncDelegate activeOnly(msa::VrpcUnaryMethodSyncDelegate func)
+  {
+    return [func](std::shared_ptr<vrpc::ServerContext> ctx, const Variable *req,
+                  std::shared_ptr<vrpc::FunctionResponseSender> sender)
+    {
+      if ( passive() )
+        return;
+      Variable *resp = nullptr;
+      vrpc::Status st = func(std::move(ctx), req, resp);
+      sender->sendResponse(st, resp);
+      delete resp;
+    };
+  }
+
+  msa::VrpcUnaryMethodAsyncDelegate activeOnly(msa::VrpcUnaryMethodAsyncDelegate func)
+  {
+    return [func](std::shared_ptr<vrpc::ServerContext> ctx, const Variable *req,
+                  std::shared_ptr<vrpc::FunctionResponseSender> sender)
+    {
+      if ( !passive() )
+        func(std::move(ctx), req, std::move(sender));
+    };
+  }
+}
 
 //--------------------------------------------------------------------------------
 
@@ -107,11 +193,11 @@ RsMqttService::RsMqttService()
   : vrpc::ServiceBase<RsMqttService>("RsMqtt")
 {
   char buf[32];
-  snprintf(buf, sizeof(buf), "%llx-", (unsigned long long) wccoars::nowMs());
+  snprintf(buf, sizeof(buf), "%llx-", (unsigned long long) rsmqttNowMs());
   idPrefix = buf;
   startedAt = Clock::now();
 
-  std::string file = "service_" + std::to_string((int) Resources::getManNum()) + (wccoars::redu::isHost2() ? "_2" : "") +
+  std::string file = "service_" + std::to_string((int) Resources::getManNum()) + (RsMqttRedu::isHost2() ? "_2" : "") +
                      ".state";
   statePath = (std::filesystem::path((const char *) Resources::getDataDir()) / "rsmqtt" / file).string();
   loadState();
@@ -131,7 +217,13 @@ void RsMqttService::start()
 
   // a global service "RsMqtt<num>": in a redundant project MSA routes the
   // calls to the active server's driver (_MSA_Redu), so clients name no replica
-  wccoars::service::startGlobal(self, [](bool ok)
+  GlobalServiceOptions options;
+  options.withGlobalService();
+  options.setServiceNameSuffix(std::to_string((int) Resources::getManNum()).c_str());
+
+  container = std::make_unique<vrpc::ServiceContainer>();
+  container->registerService(self, options);
+  container->startAllServices([](bool ok)
   {
     if ( ok )
       log(ErrClass::PRIO_INFO, "start", "service RsMqtt started (vRPC, driver " +
@@ -453,7 +545,7 @@ void RsMqttService::answer(Subscription &sub, vrpc::FunctionResponseSender &send
     put(*m, "binary", new BitVar(blob));
     put(*m, "qos", new IntegerVar(msg.qos));
     put(*m, "retained", new BitVar(msg.retained));
-    put(*m, "time", new TimeVar(wccoars::timeOfMs(msg.timeMs)));
+    put(*m, "time", new TimeVar(rsmqttTimeOfMs(msg.timeMs)));
     messages->append(m);
     sub.queueBytes -= msg.payload.size();
     sub.queue.pop_front();
@@ -504,7 +596,7 @@ void RsMqttService::onMessage(const rsmqtt::wincc::Router::Outcome &out, const s
       continue;
     Subscription &sub = it->second;
     if ( !msg )
-      msg = std::make_shared<const Message>(Message{topic, std::string(payload), qos, retained, out.serviceText, wccoars::nowMs()});
+      msg = std::make_shared<const Message>(Message{topic, std::string(payload), qos, retained, out.serviceText, rsmqttNowMs()});
     while ( !sub.queue.empty() &&
             (sub.queue.size() >= MAX_QUEUE || sub.queueBytes + payload.size() > MAX_QUEUE_BYTES) )
     {
