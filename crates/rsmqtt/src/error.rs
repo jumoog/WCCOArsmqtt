@@ -78,7 +78,6 @@ impl From<mqtt::Error> for FfiError {
 fn error_rc(err: &mqtt::Error, reason: &mut u8) -> i32 {
     use mqtt::Error as E;
     match err {
-        E::Failure => RSMQTT_FAILURE,
         E::Disconnected => RSMQTT_DISCONNECTED,
         E::AlreadyConnected => RSMQTT_ALREADY_CONNECTED,
         E::ConnectInProgress => RSMQTT_CONNECT_IN_PROGRESS,
@@ -97,7 +96,7 @@ fn error_rc(err: &mqtt::Error, reason: &mut u8) -> i32 {
         }
         E::Persistence(_) => RSMQTT_PERSISTENCE_ERROR,
         E::BadTopicFilter => RSMQTT_BAD_TOPIC,
-        E::InvalidArgument(_) | E::BadProperty | E::Conversion => RSMQTT_INVALID_ARGUMENT,
+        E::InvalidArgument(_) => RSMQTT_INVALID_ARGUMENT,
         E::Io(_) => RSMQTT_IO_ERROR,
         E::Utf8(_) => RSMQTT_BAD_UTF8_STRING,
         E::Timeout => RSMQTT_TIMEOUT,

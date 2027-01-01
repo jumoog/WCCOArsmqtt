@@ -551,6 +551,72 @@ fn offline_buffering_delivers_after_connect() {
     assert_eq!(msgs[0].payload, b"buffered");
 }
 
+/// persistence=file without restoreMessages: a publish buffered while the
+/// broker is away survives the client. The second client opens the store as
+/// soon as the first one is destroyed, as the driver does when a broker's
+/// Config changes (the store is locked while a client has it open).
+#[test]
+fn file_persistence_survives_a_new_client() {
+    let Some(u) = uri() else { return eprintln!("RSMQTT_TEST_URI not set; skipped") };
+    let Some(broker) = u.strip_prefix("tcp://").or_else(|| u.strip_prefix("mqtt://")).map(str::to_owned) else {
+        return eprintln!("RSMQTT_TEST_URI is not tcp://; skipped");
+    };
+    let topic = unique("rsmqtt/test/persist");
+    let sub = Cli::new(&[("serverURI", &u), ("clientId", &unique("psub"))]);
+    sub.connect();
+    sub.subscribe(&topic, 1);
+
+    // the store belongs to client id and URI, so both clients use one address:
+    // it closes every connection at first, then forwards to the broker
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let proxy = format!("tcp://{}", listener.local_addr().unwrap());
+    let online = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let up = online.clone();
+    std::thread::spawn(move || {
+        for s in listener.incoming().flatten() {
+            if !up.load(std::sync::atomic::Ordering::SeqCst) {
+                continue;
+            }
+            let b = std::net::TcpStream::connect(&broker).unwrap();
+            let (mut s2, mut b2) = (s.try_clone().unwrap(), b.try_clone().unwrap());
+            let (mut s, mut b) = (s, b);
+            std::thread::spawn(move || std::io::copy(&mut s, &mut b));
+            std::thread::spawn(move || std::io::copy(&mut b2, &mut s2));
+        }
+    });
+
+    let dir = tempfile::tempdir().unwrap();
+    let (id, path) = (unique("ppub"), dir.path().to_string_lossy().into_owned());
+    let client = || {
+        Cli::new(&[
+            ("serverURI", &proxy),
+            ("clientId", &id),
+            ("persistence", "file"),
+            ("persistenceDir", &path),
+            ("sendWhileDisconnected", "1"),
+            ("allowDisconnectedSendAtAnyTime", "1"),
+        ])
+    };
+
+    let first = client();
+    assert_ne!(try_connect(&first), 0, "the broker is away");
+    first.publish(&topic, b"kept", 1, ptr::null());
+    std::thread::sleep(Duration::from_millis(500)); // until the store has it
+    drop(first);
+
+    online.store(true, std::sync::atomic::Ordering::SeqCst);
+    let second = client();
+    assert_eq!(try_connect(&second), 0, "{}", last_error());
+    let msgs = sub.messages(1, Duration::from_secs(5));
+    assert_eq!(msgs.first().map(|m| m.payload.as_slice()), Some(&b"kept"[..]));
+
+    // the host's own disconnect is reported by its token only
+    second.disconnect();
+    while let Some(ev) = second.poll(Duration::from_millis(300)) {
+        assert!(ev.kind != EventKind::ConnectionLost as i32 && ev.kind != EventKind::Disconnected as i32, "{ev:?}");
+    }
+}
+
 
 // ----- MQTT v5 enhanced authentication (SCRAM)
 //

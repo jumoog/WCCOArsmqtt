@@ -250,12 +250,12 @@ Driver defaults for every connection, all of which can be overridden: `automatic
 
 Where options behave differently from Paho C (paho.mqtt.rust with rustls):
 
-- `persistence=file` stores QoS 1/2 publishes that are in flight (sent, not yet acknowledged); after a restart of the driver they are sent again. Values written while the connection is already down wait in the send-while-disconnected buffer, which is kept in memory and is lost when the process ends. The driver keeps the files in `<project>/data/rsmqtt`; `persistenceDir` sets another folder, a relative one under `<project>/data`. `persistenceDir` alone selects file persistence; an explicit `persistence=none|memory` wins.
-- `maxBufferedMessages` is at least 4; smaller values count as 4.
+- `persistence=file` stores publishes the broker has not acknowledged yet: those in flight (QoS 1/2, sent again after a restart of the driver if the session is resumed, i.e. without a clean start) and those still waiting in the send-while-disconnected buffer (sent after a restart in any case, QoS 0 too unless `persistQoS0=0`). Without file persistence both are lost when the process ends. `restoreMessages=0` discards the store at the first connect instead. Only one process at a time can use a client's store. The driver keeps the files in `<project>/data/rsmqtt`; `persistenceDir` sets another folder, a relative one under `<project>/data`. `persistenceDir` alone selects file persistence; an explicit `persistence=none|memory` wins.
+- `maxBufferedMessages=0` turns buffering off: a publish while disconnected fails at once.
 - `ssl.sslVersion` is a minimum. rustls has no TLS 1.0/1.1, so `1`/`2` still negotiate TLS 1.2 or 1.3.
-- `ssl.enabledCipherSuites` takes rustls names (`TLS13_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, ...).
+- `ssl.enabledCipherSuites` takes the standard names (`TLS_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, ...); for TLS 1.3 also rustls's own (`TLS13_AES_256_GCM_SHA384`).
 - `ssl.privateKeyPassword` decrypts a private key in encrypted PKCS#8 (`-----BEGIN ENCRYPTED PRIVATE KEY-----`: PBES2 with PBKDF2 or scrypt and AES-CBC or 3DES-CBC), what `openssl pkcs8 -topk8 -v2 aes-256-cbc` writes and the default of OpenSSL 3. The key may be in `TlsPrivateKey` or in `TlsKeyStore` next to the certificate. The legacy OpenSSL format (`Proc-Type: 4,ENCRYPTED` in the PEM, from `openssl rsa -aes256 -traditional` or OpenSSL 1.x) and the PKCS#12 schemes are refused; convert such a key with `openssl pkcs8 -topk8 -v2 aes-256-cbc -in old.key -out new.key`. A wrong or missing password fails the connection before the handshake, with the reason in `State.LastError`. A key that is not encrypted ignores the password.
-- `httpProxy` / `httpsProxy` apply to `ws://` / `wss://` only; `tcp://` and `ssl://` connect directly.
+- `httpProxy` applies to `tcp://` and `ws://`, `httpsProxy` to `ssl://` and `wss://`; the proxy must allow HTTP `CONNECT` to the broker port.
 - MQTT 5: `CleanSession=FALSE` keeps the session only together with `sessionExpiryInterval=<s>` in `Config.Options` (the expiry defaults to 0, so the session ends with the connection).
 - MQTT 5 enhanced authentication: `auth.method=SCRAM-SHA-256` (or `SCRAM-SHA-1`, `SCRAM-SHA-512`) in `Config.Options` authenticates with `Config.Username` / `Config.Password` by SCRAM; the password never goes to the broker. A broker that cannot prove it knows the password (wrong server signature) is disconnected, and the driver does not retry it on its own: `State.LastError` says why, and a change of `Config` connects again. Methods other than SCRAM need a C callback and are not available in the driver.
 
@@ -344,7 +344,7 @@ docker run -d --name rsmqtt-mosq -p 18830:1883 -p 18831:9001 -v "${PWD}\tests\mo
 $env:RSMQTT_TEST_URI="tcp://localhost:18830"; $env:RSMQTT_TEST_WS_URI="ws://localhost:18831"; cargo test
 ```
 
-The broker tests cover v3.1, v3.1.1 and v5 round trips at QoS 0–2, WebSocket, TLS (when `RSMQTT_TEST_TLS_URI` and `RSMQTT_TEST_CA` are set), mutual TLS with an encrypted client key (`RSMQTT_TEST_MTLS_URI=mqtts://localhost:18844` and `RSMQTT_TEST_CERTS=tests/broker/certs`, with `tests/broker/start-broker.ps1`), v5 properties and subscription options, will messages, retained messages, offline buffering and error codes. SCRAM (built in and through the callback) needs a broker with SCRAM authentication, e.g. EMQX:
+The broker tests cover v3.1, v3.1.1 and v5 round trips at QoS 0–2, WebSocket, TLS (when `RSMQTT_TEST_TLS_URI` and `RSMQTT_TEST_CA` are set), mutual TLS with an encrypted client key (`RSMQTT_TEST_MTLS_URI=mqtts://localhost:18844` and `RSMQTT_TEST_CERTS=tests/broker/certs`, with `tests/broker/start-broker.ps1`), v5 properties and subscription options, will messages, retained messages, offline buffering, file persistence across clients and error codes. SCRAM (built in and through the callback) needs a broker with SCRAM authentication, e.g. EMQX:
 
 ```powershell
 docker run -d --name rsmqtt-emqx -p 18860:1883 -p 18868:18083 -e EMQX_AUTHENTICATION__1__MECHANISM=scram -e EMQX_AUTHENTICATION__1__BACKEND=built_in_database -e EMQX_AUTHENTICATION__1__ALGORITHM=sha256 emqx/emqx:5.8.6
@@ -487,8 +487,6 @@ Results on one desktop PC (local mosquitto in Docker; WinCC OA 3.21 DemoApplicat
 | WinCC OA → driver → broker, 10k output values | all 10k published within 0.4 s |
 
 Set WinCC OA's driver output queue in the `[rsmqtt]` section of the project config (see the [example](driver/project/config/config.rsmqtt.example)): `maxOutputQueueSize = 1000000`. The default overflows on short spikes; the large value costs memory (about 100 bytes per value) only while a burst is being processed.
-
-**Known issue:** QoS 2 *publishing* slows down disproportionately when tens of thousands of QoS 2 messages are queued at once (15k: 21k msg/s, 150k: 2.7k msg/s). It sits in the outgoing QoS 2 handling of paho.mqtt.rust; QoS 0/1, receiving, and normal QoS 2 rates are not affected.
 
 ### Compared with the WinCC OA MQTT driver
 

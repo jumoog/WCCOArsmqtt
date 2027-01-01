@@ -590,9 +590,9 @@ impl OptionsData {
         if let Some(v) = self.delete_oldest_messages {
             b = b.delete_oldest_messages(v);
         }
-        if let Some(v) = self.restore_messages {
-            b = b.restore_messages(v);
-        }
+        // Paho clears the store on a restart by default; persistence is there
+        // to survive one (as in Paho C, restoreMessages defaults to on).
+        b = b.restore_messages(self.restore_messages.unwrap_or(true));
         if let Some(v) = self.persist_qos0 {
             b = b.persist_qos0(v);
         }

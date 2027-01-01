@@ -25,7 +25,7 @@ use futures::future::BoxFuture;
 use futures::stream::{FuturesUnordered, StreamExt};
 use futures::FutureExt;
 use paho_mqtt as mqtt;
-use mqtt::{Properties, QoS};
+use mqtt::{DisconnectCause, Properties, QoS};
 
 use crate::error::*;
 use crate::options::{CompletionEvents, OptionsData};
@@ -551,7 +551,9 @@ fn worker_main(
                     }
                 },
                 ev = events.next() => if let Some(ev) = ev {
-                    shared.push(convert_event(&shared, ev));
+                    if let Some(ev) = convert_event(&shared, ev) {
+                        shared.push(ev);
+                    }
                 },
                 done = pending.select_next_some() => shared.complete(done),
                 complete => break,
@@ -560,15 +562,17 @@ fn worker_main(
     });
 }
 
-fn convert_event(shared: &Shared, ev: mqtt::Event) -> Event {
-    match ev {
+/// The queue entry for a Paho event; `None` for the end of a connection the
+/// host closed itself, which the token of its disconnect reports.
+fn convert_event(shared: &Shared, ev: mqtt::Event) -> Option<Event> {
+    Some(match ev {
         mqtt::Event::Connected(rsp) => {
             // a broker that fails the SCRAM check: closed again at once
             if let Err(text) = shared.verify_connack(&rsp.properties) {
                 let mut e = Event::new(EventKind::ConnectionLost);
                 e.rc = RSMQTT_FAILURE;
                 e.text = text;
-                return e;
+                return Some(e);
             }
             let mut e = Event::new(EventKind::Connected);
             e.session_present = rsp.session_present;
@@ -584,18 +588,23 @@ fn convert_event(shared: &Shared, ev: mqtt::Event) -> Event {
             e.message = Some(msg);
             e
         }
-        mqtt::Event::ConnectionLost => {
+        mqtt::Event::Disconnected(DisconnectCause::Client) => return None,
+        mqtt::Event::Disconnected(DisconnectCause::Error(err)) => {
             let mut e = Event::new(EventKind::ConnectionLost);
             e.rc = RSMQTT_DISCONNECTED;
-            e.text = "connection lost".into();
+            e.text = match &*err {
+                // the server closed the socket: nothing to add
+                mqtt::Error::Disconnected => "connection lost".into(),
+                err => format!("connection lost: {err}"),
+            };
             e
         }
-        mqtt::Event::Disconnected { reason_code, props } => {
+        mqtt::Event::Disconnected(DisconnectCause::Server(disc)) => {
             let mut e = Event::new(EventKind::Disconnected);
-            e.reason_code = reason_code as u8;
-            e.text = format!("disconnected by server: {reason_code}");
-            e.properties = props;
+            e.reason_code = disc.reason_code as u8;
+            e.text = format!("disconnected by server: {}", disc.reason_code);
+            e.properties = disc.properties;
             e
         }
-    }
+    })
 }

@@ -174,7 +174,7 @@ fn stress_many_topics() {
     let distinct: HashSet<&str> = msgs.iter().map(|m| m.topic()).collect();
     assert_eq!(distinct.len(), topics, "not every topic arrived");
     for m in &msgs {
-        assert!(m.topic().ends_with(&format!("/{}", m.payload_str())), "payload/topic mismatch on {}", m.topic());
+        assert!(m.topic().ends_with(&format!("/{}", m.payload_str_lossy())), "payload/topic mismatch on {}", m.topic());
     }
 }
 

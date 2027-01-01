@@ -21,7 +21,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # Temporarily the fork's branch rustls-encrypted-key (encrypted private keys
 # with rustls), until eclipse-paho/paho.mqtt.rust#271 is merged; then back to
 # a commit of https://github.com/eclipse-paho/paho.mqtt.rust.
-paho-mqtt = { git = "https://github.com/jumoog/paho.mqtt.rust", rev = "07fe65fb5a5fbf46a02ed531bc73edb454bd6768", default-features = false, features = ["tokio", "tls", "websocket"] }
+# ring as the TLS crypto provider: scram.rs needs it anyway, and aws-lc (Paho's
+# default) would be built in addition.
+paho-mqtt = { git = "https://github.com/jumoog/paho.mqtt.rust", rev = "e40885c7bd62727bd9577db1201e030bc039d1ab", default-features = false, features = ["tokio", "tls", "ring", "encrypted-keys", "websocket"] }
 futures = "0.3"
 # SCRAM for MQTT v5 enhanced authentication (HMAC, PBKDF2, SHA-1/2, random
 # nonces); rustls already builds it

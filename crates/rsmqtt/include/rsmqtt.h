@@ -162,9 +162,9 @@ void        rsmqtt_set_trace_callback(int level, rsmqtt_trace_fn cb, void *ctx);
  *                  persistence(none|memory|file) persistenceDir
  *                  (persistenceDir alone selects file; an explicit
  *                  persistence= wins, whatever the order)
- *                  sendWhileDisconnected maxBufferedMessages(>= 4)
+ *                  sendWhileDisconnected maxBufferedMessages(0 = none)
  *                  allowDisconnectedSendAtAnyTime deleteOldestMessages
- *                  restoreMessages persistQoS0 runtimeThreads
+ *                  restoreMessages(default 1) persistQoS0 runtimeThreads
  *                  completionEvents(all|errors|none) maxQueuedEvents
  * Connect options: keepAliveInterval cleansession cleanstart maxInflight
  *                  username password connectTimeout serverURIs(list)

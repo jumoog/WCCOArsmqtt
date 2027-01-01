@@ -186,7 +186,7 @@ fn run_sub(a: &Args) {
                 first.get_or_insert_with(Instant::now);
                 count += 1;
                 last_msg = Instant::now();
-                last.insert(m.topic().to_string(), m.payload_str().into_owned());
+                last.insert(m.topic().to_string(), m.payload_str_lossy().into_owned());
             }
         }
     }

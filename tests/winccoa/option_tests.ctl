@@ -442,7 +442,7 @@ void session()
 
 /** Broker paused -> keep alive detects the loss -> values are buffered ->
     broker resumed -> automatic reconnect sends the newest 4
-    (paho raises maxBufferedMessages to at least 4). */
+    (maxBufferedMessages=0 would buffer nothing). */
 void buffer()
 {
   string topic = "opt/" + rnd(3) + "/buf";
