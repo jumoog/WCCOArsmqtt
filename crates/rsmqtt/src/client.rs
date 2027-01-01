@@ -128,7 +128,8 @@ struct Shared {
 impl Shared {
     /// Checks the server signature of a CONNACK (built-in SCRAM). On a
     /// mismatch the connection is closed: the broker does not know the
-    /// password.
+    /// password. Ends the exchange, so each CONNACK is checked exactly once:
+    /// by its `Connected` event.
     fn verify_connack(&self, props: &Properties) -> Result<(), String> {
         let Some(s) = lock(&self.scram).clone() else { return Ok(()) };
         s.verify_connack(props.get_bytes(mqtt::PropertyId::AuthenticationData)).map_err(|e| {
@@ -361,16 +362,12 @@ impl Client {
     }
 
     fn track_connect(&self, tok: mqtt::ConnectToken) -> FfiResult<u64> {
-        let shared = Arc::clone(&self.shared);
-        self.track(OpKind::Connect, tok, move |rsp, ev| {
+        // the worker adds the result of the SCRAM check
+        self.track(OpKind::Connect, tok, |rsp, ev| {
             ev.session_present = rsp.session_present;
             ev.mqtt_version = rsp.mqtt_version as i32;
             ev.server_uri = rsp.server_uri;
             ev.reason_code = rsp.reason_code as u8;
-            if let Err(e) = shared.verify_connack(&rsp.properties) {
-                ev.rc = RSMQTT_FAILURE;
-                ev.text = e;
-            }
             ev.properties = rsp.properties;
         })
     }
@@ -540,6 +537,8 @@ fn worker_main(
         let mut events = Box::pin(events.fuse());
         let mut ops = Box::pin(ops.fuse());
         let mut stop = Box::pin(stop.fuse());
+        // why the last CONNACK failed the SCRAM check, if it did
+        let mut refused: Option<String> = None;
         loop {
             futures::select! {
                 _ = stop.next() => break,
@@ -551,11 +550,26 @@ fn worker_main(
                     }
                 },
                 ev = events.next() => if let Some(ev) = ev {
-                    if let Some(ev) = convert_event(&shared, ev) {
+                    if let Some(ev) = convert_event(&shared, ev, &mut refused) {
                         shared.push(ev);
                     }
                 },
-                done = pending.select_next_some() => shared.complete(done),
+                mut done = pending.select_next_some() => {
+                    if done.op == OpKind::Connect && done.rc == RSMQTT_SUCCESS {
+                        // Paho queues the Connected event before it resolves
+                        // the token: handle it first, it checks the CONNACK.
+                        while let Some(Some(ev)) = events.next().now_or_never() {
+                            if let Some(ev) = convert_event(&shared, ev, &mut refused) {
+                                shared.push(ev);
+                            }
+                        }
+                        if let Some(text) = &refused {
+                            done.rc = RSMQTT_FAILURE;
+                            done.text = text.clone();
+                        }
+                    }
+                    shared.complete(done);
+                },
                 complete => break,
             }
         }
@@ -563,12 +577,14 @@ fn worker_main(
 }
 
 /// The queue entry for a Paho event; `None` for the end of a connection the
-/// host closed itself, which the token of its disconnect reports.
-fn convert_event(shared: &Shared, ev: mqtt::Event) -> Option<Event> {
+/// host closed itself, which the token of its disconnect reports. A
+/// `Connected` event checks the CONNACK and sets `refused` to the outcome.
+fn convert_event(shared: &Shared, ev: mqtt::Event, refused: &mut Option<String>) -> Option<Event> {
     Some(match ev {
         mqtt::Event::Connected(rsp) => {
             // a broker that fails the SCRAM check: closed again at once
-            if let Err(text) = shared.verify_connack(&rsp.properties) {
+            *refused = shared.verify_connack(&rsp.properties).err();
+            if let Some(text) = refused.clone() {
                 let mut e = Event::new(EventKind::ConnectionLost);
                 e.rc = RSMQTT_FAILURE;
                 e.text = text;

@@ -677,6 +677,43 @@ fn scram_built_in() {
     assert_ne!(try_connect(&plain), 0, "the broker must require SCRAM for this test");
 }
 
+/// A broker that accepts the client without the SCRAM exchange has not shown
+/// that it knows the password: the connect fails and the connection is closed.
+/// Needs no broker.
+#[test]
+fn scram_refuses_an_unproven_broker() {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let server = format!("tcp://{}", listener.local_addr().unwrap());
+    let fake = std::thread::spawn(move || {
+        let (mut s, _) = listener.accept().unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        let mut buf = [0u8; 1024];
+        assert!(s.read(&mut buf).unwrap() > 0, "no CONNECT");
+        // CONNACK: success, Authentication Method only
+        let mut ack = vec![0x20, 19, 0, 0, 16, 0x15, 0, 13];
+        ack.extend_from_slice(b"SCRAM-SHA-256");
+        s.write_all(&ack).unwrap();
+        // the client has to close the connection
+        while s.read(&mut buf).expect("the connection stayed open") > 0 {}
+    });
+    let cli = Cli::new(&[
+        ("serverURI", &server),
+        ("clientId", &unique("scram")),
+        ("MQTTVersion", "5"),
+        ("auth.method", "SCRAM-SHA-256"),
+        ("username", "user"),
+        ("password", "secret"),
+    ]);
+    assert!(try_connect(&cli) < 0, "connected to a broker without proof");
+    let err = last_error();
+    assert!(err.contains("without the SCRAM exchange"), "{err}");
+    while let Some(ev) = cli.poll(Duration::from_millis(300)) {
+        assert_ne!(ev.kind, EventKind::Connected as i32, "{ev:?}");
+    }
+    fake.join().unwrap();
+}
+
 /// A host callback that answers with the library's own SCRAM code: the
 /// callback path end to end.
 extern "C" fn scram_callback(
