@@ -279,7 +279,7 @@ void tls()
     info("encrypted key + ssl.privateKeyPassword stored encrypted", "_DriverSecurity.PublicKey is empty: skipped");
   m = enc; m["Options"] = makeDynString("ssl.privateKeyPassword=wrong");
   expectRefused("encrypted key, wrong password",          "o_mtlsencbad", m, "wrong private key password");
-  expectRefused("encrypted key without password",         "o_mtlsencnone", enc, "no private key password");
+  expectRefused("encrypted key without password",         "o_mtlsencnone", enc, "no private_key_password");
 
   expectConnected("ssl.enabledCipherSuites TLS 1.3 suite", "o_cs13", makeMapping("ServerURI", uri, "TlsTrustStore", ca, "Options", makeDynString("ssl.enabledCipherSuites=TLS13_AES_128_GCM_SHA256")));
   expectConnected("ssl.enabledCipherSuites TLS 1.2 suite", "o_cs12", makeMapping("ServerURI", uri, "TlsTrustStore", ca, "Options", makeDynString("ssl.enabledCipherSuites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")));
@@ -498,9 +498,8 @@ void will_check()
     every byte, so the original PUBLISH never reaches the broker and only the
     copy restored from disk can deliver the value (docker pause would not do:
     the broker reads the frozen socket buffer after the unpause).
-    paho.mqtt.rust stores in-flight messages only; values written after the
-    loss is detected sit in the in-memory send-while-disconnected buffer and
-    die with the process.
+    Values written after the loss is detected are stored too, but they wait in
+    the send-while-disconnected buffer: this test is about the one in flight.
 
     Sequence: persist_arm -> kill the driver -> persist_down -> restart the
     driver -> persist_check. persist_down unfreezes and changes the output
