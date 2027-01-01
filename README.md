@@ -344,16 +344,16 @@ docker run -d --name rsmqtt-mosq -p 18830:1883 -p 18831:9001 -v "${PWD}\tests\mo
 $env:RSMQTT_TEST_URI="tcp://localhost:18830"; $env:RSMQTT_TEST_WS_URI="ws://localhost:18831"; cargo test
 ```
 
-The broker tests cover v3.1, v3.1.1 and v5 round trips at QoS 0–2, WebSocket, TLS (when `RSMQTT_TEST_TLS_URI` and `RSMQTT_TEST_CA` are set), mutual TLS with an encrypted client key (`RSMQTT_TEST_MTLS_URI=mqtts://localhost:18844` and `RSMQTT_TEST_CERTS=tests/broker/certs`, with `tests/broker/start-broker.ps1`), v5 properties and subscription options, will messages, retained messages, offline buffering, file persistence across clients and error codes. SCRAM (built in and through the callback) needs a broker with SCRAM authentication, e.g. EMQX:
+The broker tests cover v3.1, v3.1.1 and v5 round trips at QoS 0–2, WebSocket, TLS (when `RSMQTT_TEST_TLS_URI` and `RSMQTT_TEST_CA` are set), mutual TLS with an encrypted client key (`RSMQTT_TEST_MTLS_URI=mqtts://localhost:18844` and `RSMQTT_TEST_CERTS=tests/broker/certs`, with `tests/broker/start-broker.ps1`), v5 properties and subscription options, will messages, retained messages, offline buffering, file persistence across clients and error codes. SCRAM-SHA-1, -256 and -512 logins with automatic reconnects run against a SCRAM server inside the test, without a broker. Against a real broker, SCRAM (built in, automatic reconnect and through the callback) needs one with SCRAM authentication, e.g. EMQX:
 
 ```powershell
 docker run -d --name rsmqtt-emqx -p 18860:1883 -p 18868:18083 -e EMQX_AUTHENTICATION__1__MECHANISM=scram -e EMQX_AUTHENTICATION__1__BACKEND=built_in_database -e EMQX_AUTHENTICATION__1__ALGORITHM=sha256 emqx/emqx:5.8.6
 ```
 
-Add a user in the dashboard (http://localhost:18868, admin / public: Access Control, Authentication, Users) or with its REST API, then:
+Add a user in the dashboard (http://localhost:18868, admin / public: Access Control, Authentication, Users) or with its REST API, then run the tests as below. For SCRAM-SHA-512 start EMQX with `ALGORITHM=sha512` and set `RSMQTT_TEST_SCRAM_METHOD="SCRAM-SHA-512"`; EMQX has no SCRAM-SHA-1.
 
 ```powershell
-$env:RSMQTT_TEST_SCRAM_URI="tcp://localhost:18860"; $env:RSMQTT_TEST_SCRAM_USER="scramuser"; $env:RSMQTT_TEST_SCRAM_PASSWORD="<password>"; cargo test -p rsmqtt --test broker scram auth_callback
+$env:RSMQTT_TEST_SCRAM_URI="tcp://localhost:18860"; $env:RSMQTT_TEST_SCRAM_USER="scramuser"; $env:RSMQTT_TEST_SCRAM_PASSWORD="<password>"; cargo test -p rsmqtt --test broker -- scram auth_callback
 ``` `cargo test -p rsmqtt-wincc` tests the driver logic (addresses, JSON, dyn lists, redundancy names, Sparkplug decoding and commands, the state file of the MSA service) without a broker. [examples/cpp](examples/cpp) has a C++ publish/subscribe example and `wincc_test`, which checks that values, strings with NUL bytes, errors and handles cross the `rsmqtt_wincc` C ABI.
 
 ### Connection option tests in WinCC OA

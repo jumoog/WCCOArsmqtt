@@ -140,6 +140,18 @@ impl Cli {
         }
     }
 
+    /// The next connection event, skipping messages and completions.
+    fn next_state(&self) -> Option<i32> {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            match self.poll(Duration::from_millis(100)) {
+                Some(ev) if ev.kind <= EventKind::Disconnected as i32 => return Some(ev.kind),
+                _ => {}
+            }
+        }
+        None
+    }
+
     /// Collects message events until `n` arrived or the timeout expired.
     fn messages(&self, n: usize, timeout: Duration) -> Vec<Ev> {
         let deadline = Instant::now() + timeout;
@@ -621,12 +633,18 @@ fn file_persistence_survives_a_new_client() {
 // ----- MQTT v5 enhanced authentication (SCRAM)
 //
 // Need a broker with SCRAM authentication: RSMQTT_TEST_SCRAM_URI plus
-// RSMQTT_TEST_SCRAM_USER / RSMQTT_TEST_SCRAM_PASSWORD (SCRAM-SHA-256), e.g.
+// RSMQTT_TEST_SCRAM_USER / RSMQTT_TEST_SCRAM_PASSWORD, and
+// RSMQTT_TEST_SCRAM_METHOD if it is not SCRAM-SHA-256, e.g.
 // EMQX with EMQX_AUTHENTICATION__1__MECHANISM=scram (see the README).
 
 fn scram_env() -> Option<(String, String, String)> {
     let get = |n: &str| std::env::var(n).ok().filter(|s| !s.is_empty());
     Some((get("RSMQTT_TEST_SCRAM_URI")?, get("RSMQTT_TEST_SCRAM_USER")?, get("RSMQTT_TEST_SCRAM_PASSWORD")?))
+}
+
+/// The method the broker of `scram_env` uses.
+fn scram_env_method() -> String {
+    std::env::var("RSMQTT_TEST_SCRAM_METHOD").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "SCRAM-SHA-256".into())
 }
 
 /// Connects and returns the result code of the connect.
@@ -649,7 +667,7 @@ fn scram_built_in() {
         ("serverURI", &server),
         ("clientId", &unique("scram")),
         ("MQTTVersion", "5"),
-        ("auth.method", "SCRAM-SHA-256"),
+        ("auth.method", &scram_env_method()),
         ("username", &user),
         ("password", &password),
     ]);
@@ -665,7 +683,7 @@ fn scram_built_in() {
         ("serverURI", &server),
         ("clientId", &unique("scram")),
         ("MQTTVersion", "5"),
-        ("auth.method", "SCRAM-SHA-256"),
+        ("auth.method", &scram_env_method()),
         ("username", &user),
         ("password", "wrong"),
     ]);
@@ -675,6 +693,205 @@ fn scram_built_in() {
     let plain = Cli::new(&[("serverURI", &server), ("clientId", &unique("scram")), ("MQTTVersion", "5"),
                           ("username", &user), ("password", &password)]);
     assert_ne!(try_connect(&plain), 0, "the broker must require SCRAM for this test");
+}
+
+/// Automatic reconnects run the SCRAM exchange again: the connection is cut
+/// three times, and each time the client has to come back and work.
+#[test]
+fn scram_automatic_reconnect() {
+    let Some((server, user, password)) = scram_env() else { return };
+    let Some(broker) = server.strip_prefix("tcp://").or_else(|| server.strip_prefix("mqtt://")).map(str::to_owned) else {
+        return eprintln!("RSMQTT_TEST_SCRAM_URI is not tcp://; skipped");
+    };
+    // forwards to the broker and hands out each client socket, to cut it
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let proxy = format!("tcp://{}", listener.local_addr().unwrap());
+    let (tx, sockets) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for mut s in listener.incoming().flatten() {
+            let mut b = std::net::TcpStream::connect(&broker).unwrap();
+            let (mut s2, mut b2) = (s.try_clone().unwrap(), b.try_clone().unwrap());
+            if tx.send(s.try_clone().unwrap()).is_err() {
+                return;
+            }
+            std::thread::spawn(move || std::io::copy(&mut s, &mut b));
+            std::thread::spawn(move || std::io::copy(&mut b2, &mut s2));
+        }
+    });
+
+    let topic = unique("rsmqtt/test/scramre");
+    let cli = Cli::new(&[
+        ("serverURI", &proxy),
+        ("clientId", &unique("scramre")),
+        ("MQTTVersion", "5"),
+        ("auth.method", &scram_env_method()),
+        ("username", &user),
+        ("password", &password),
+        ("automaticReconnect", "1"),
+        ("minRetryInterval", "1"),
+        ("maxRetryInterval", "2"),
+    ]);
+    assert_eq!(try_connect(&cli), 0, "{}", last_error());
+    assert_eq!(cli.next_state(), Some(EventKind::Connected as i32));
+    for round in 1..=3 {
+        let socket = sockets.recv_timeout(Duration::from_secs(5)).unwrap();
+        socket.shutdown(std::net::Shutdown::Both).unwrap();
+        assert_eq!(cli.next_state(), Some(EventKind::ConnectionLost as i32), "round {round}");
+        assert_eq!(cli.next_state(), Some(EventKind::Connected as i32), "round {round}: no reconnect");
+        cli.subscribe(&topic, 1);
+        cli.publish(&topic, format!("round {round}").as_bytes(), 1, ptr::null());
+        let msgs = cli.messages(1, Duration::from_secs(5));
+        assert_eq!(msgs.first().map(|m| m.payload.clone()), Some(format!("round {round}").into_bytes()));
+    }
+    cli.disconnect();
+    assert_eq!(sockets.try_iter().count(), 1, "one connection per cut, each at the first attempt");
+}
+
+/// A SCRAM server of its own (RFC 5802, calculated here with ring, not with the
+/// library's client code), for the methods the broker at hand lacks: EMQX has
+/// no SCRAM-SHA-1. Accepts `logins` connections, checks the client's proof and
+/// closes each connection but the last one right after the login.
+fn scram_server(
+    method: &'static str,
+    password: &'static str,
+    logins: usize,
+) -> (String, std::thread::JoinHandle<()>) {
+    use ring::{digest, hmac, pbkdf2};
+    use rsmqtt::base64;
+    use std::io::{Read, Write};
+
+    let (hash, mac, kdf) = match method {
+        "SCRAM-SHA-1" => (&digest::SHA1_FOR_LEGACY_USE_ONLY, hmac::HMAC_SHA1_FOR_LEGACY_USE_ONLY, pbkdf2::PBKDF2_HMAC_SHA1),
+        "SCRAM-SHA-256" => (&digest::SHA256, hmac::HMAC_SHA256, pbkdf2::PBKDF2_HMAC_SHA256),
+        "SCRAM-SHA-512" => (&digest::SHA512, hmac::HMAC_SHA512, pbkdf2::PBKDF2_HMAC_SHA512),
+        _ => panic!("{method}"),
+    };
+    let sign = move |key: &[u8], data: &[u8]| hmac::sign(&hmac::Key::new(mac, key), data).as_ref().to_vec();
+
+    /// Variable byte integer.
+    fn varint(mut n: usize, out: &mut Vec<u8>) {
+        while n >= 0x80 {
+            out.push((n & 0x7f) as u8 | 0x80);
+            n >>= 7;
+        }
+        out.push(n as u8);
+    }
+    /// A packet with the Authentication Method and Data properties.
+    fn packet(kind: u8, head: &[u8], method: &str, data: &str) -> Vec<u8> {
+        let mut props = Vec::new();
+        for (id, v) in [(0x15, method), (0x16, data)] {
+            props.push(id);
+            props.extend_from_slice(&(v.len() as u16).to_be_bytes());
+            props.extend_from_slice(v.as_bytes());
+        }
+        let mut body = head.to_vec();
+        varint(props.len(), &mut body);
+        body.extend(props);
+        let mut p = vec![kind];
+        varint(body.len(), &mut p);
+        p.extend(body);
+        p
+    }
+    /// Reads one packet and returns the authentication data, which starts
+    /// with `start` and has its length in the two bytes before.
+    fn auth_data(s: &mut std::net::TcpStream, kind: u8, start: &[u8]) -> String {
+        let mut b = [0u8; 1];
+        s.read_exact(&mut b).unwrap();
+        assert_eq!(b[0], kind, "packet type");
+        let (mut len, mut shift) = (0usize, 0);
+        loop {
+            s.read_exact(&mut b).unwrap();
+            len |= ((b[0] & 0x7f) as usize) << shift;
+            shift += 7;
+            if b[0] < 0x80 {
+                break;
+            }
+        }
+        let mut body = vec![0u8; len];
+        s.read_exact(&mut body).unwrap();
+        let at = body.windows(start.len()).position(|w| w == start).expect("no authentication data");
+        let n = u16::from_be_bytes([body[at - 2], body[at - 1]]) as usize;
+        String::from_utf8(body[at..at + n].to_vec()).unwrap()
+    }
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let uri = format!("tcp://{}", listener.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        let (salt, iterations) = (b"salt of the test", 4096u32);
+        let mut salted = vec![0u8; hash.output_len()];
+        pbkdf2::derive(kdf, iterations.try_into().unwrap(), salt, password.as_bytes(), &mut salted);
+        let stored_key = digest::digest(hash, &sign(&salted, b"Client Key"));
+        let server_key = sign(&salted, b"Server Key");
+
+        for login in 1..=logins {
+            let (mut s, _) = listener.accept().unwrap();
+            s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+            let first = auth_data(&mut s, 0x10, b"n,,n=");
+            let first_bare = &first[3..];
+            let nonce = format!("{}server{login}", first_bare.split_once(",r=").unwrap().1);
+            let server_first = format!("r={nonce},s={},i={iterations}", base64::encode(salt));
+            s.write_all(&packet(0xf0, &[0x18], method, &server_first)).unwrap();
+
+            let last = auth_data(&mut s, 0xf0, b"c=biws,");
+            let (without_proof, proof) = last.split_once(",p=").unwrap();
+            assert_eq!(without_proof, format!("c=biws,r={nonce}"));
+            let auth_message = format!("{first_bare},{server_first},{without_proof}");
+            // RFC 5802: StoredKey = H(proof XOR signature)
+            let signature = sign(stored_key.as_ref(), auth_message.as_bytes());
+            let proof = base64::decode(proof.as_bytes()).unwrap();
+            assert_eq!(proof.len(), signature.len());
+            let client_key: Vec<u8> = proof.iter().zip(&signature).map(|(a, b)| a ^ b).collect();
+            assert_eq!(digest::digest(hash, &client_key).as_ref(), stored_key.as_ref(), "wrong client proof");
+
+            let v = format!("v={}", base64::encode(&sign(&server_key, auth_message.as_bytes())));
+            s.write_all(&packet(0x20, &[0, 0], method, &v)).unwrap();
+            if login == logins {
+                // until the client disconnects
+                let mut rest = Vec::new();
+                s.read_to_end(&mut rest).unwrap();
+                assert_eq!(rest.first(), Some(&0xe0), "expected a DISCONNECT");
+            }
+        }
+    });
+    (uri, server)
+}
+
+/// Login and two automatic reconnects with one method; needs no broker.
+fn scram_method(method: &'static str) {
+    let (uri, server) = scram_server(method, "pencil", 3);
+    let cli = Cli::new(&[
+        ("serverURI", &uri),
+        ("clientId", &unique("scramm")),
+        ("MQTTVersion", "5"),
+        ("auth.method", method),
+        ("username", "user"),
+        ("password", "pencil"),
+        ("automaticReconnect", "1"),
+        ("minRetryInterval", "1"),
+        ("maxRetryInterval", "2"),
+    ]);
+    assert_eq!(try_connect(&cli), 0, "{method}: {}", last_error());
+    let (up, lost) = (Some(EventKind::Connected as i32), Some(EventKind::ConnectionLost as i32));
+    for expected in [up, lost, up, lost, up] {
+        assert_eq!(cli.next_state(), expected, "{method}");
+    }
+    cli.disconnect();
+    server.join().unwrap();
+}
+
+#[test]
+fn scram_sha1_login_and_reconnect() {
+    scram_method("SCRAM-SHA-1");
+}
+
+#[test]
+fn scram_sha256_login_and_reconnect() {
+    scram_method("SCRAM-SHA-256");
+}
+
+#[test]
+fn scram_sha512_login_and_reconnect() {
+    scram_method("SCRAM-SHA-512");
 }
 
 /// A broker that accepts the client without the SCRAM exchange has not shown
@@ -725,7 +942,7 @@ extern "C" fn scram_callback(
 ) -> i32 {
     unsafe {
         let s = &*(ctx as *const rsmqtt::scram::Scram);
-        assert_eq!(CStr::from_ptr(method).to_str().unwrap(), "SCRAM-SHA-256");
+        assert_eq!(CStr::from_ptr(method).to_str().unwrap(), s.mechanism().name());
         let data = if len == 0 { &[][..] } else { std::slice::from_raw_parts(data as *const u8, len) };
         match s.respond(data) {
             Ok(answer) => rsmqtt_auth_reply_set(reply, answer.as_ptr().cast(), answer.len()),
@@ -737,12 +954,13 @@ extern "C" fn scram_callback(
 #[test]
 fn auth_callback() {
     let Some((server, user, password)) = scram_env() else { return };
-    let scram = Box::new(rsmqtt::scram::Scram::new(rsmqtt::scram::Mechanism::Sha256, &user, password.as_bytes()).unwrap());
+    let mech = rsmqtt::scram::Mechanism::parse(&scram_env_method()).expect("RSMQTT_TEST_SCRAM_METHOD");
+    let scram = Box::new(rsmqtt::scram::Scram::new(mech, &user, password.as_bytes()).unwrap());
     let first = scram.client_first();
     unsafe {
         let o = rsmqtt_options_new();
         for (k, v) in [("serverURI", server.as_str()), ("clientId", &unique("authcb")), ("MQTTVersion", "5"),
-                       ("auth.method", "SCRAM-SHA-256"), ("username", &user)] {
+                       ("auth.method", mech.name()), ("username", &user)] {
             assert_eq!(rsmqtt_options_set(o, c(k).as_ptr(), c(v).as_ptr()), 0, "{k}: {}", last_error());
         }
         assert_eq!(rsmqtt_options_set_binary(o, c("auth.data").as_ptr(), first.as_ptr().cast(), first.len()), 0);
